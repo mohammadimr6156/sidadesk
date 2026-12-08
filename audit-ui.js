@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.2)
+ * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.3)
  * Powers:
  *  - Tab 5 (sc*): 📊 کنترل نمرات (simultaneous Period × Error checkboxes, automatic normal / noContinuous / poodemani separation, teacher-first report + CSV)
  *  - Tab 6 (hl*): 🩺 وضعیت مدرسه (unassigned courses + full class-by-class student enrollment completeness check + CSV)
@@ -573,29 +573,109 @@
       if (hlState.isStopped) break;
 
       const missingList = [];
+      let classHasTrulyMissing = false;
+
+      // Stage 1: Identify students not found in GetCourseScoreByCourseGroup for 1+ class courses
+      const preliminaryFlagged = [];
       for (const s of plan.students) {
         const sid = String(s.studentId);
-        const sName = panel.studentName(s);
-        const missingCourses = [];
-
+        const prelimMissing = [];
         for (const cg of plan.groups) {
           const enrolledSet = enrolledByGroupId.get(String(cg.id));
           if (!enrolledSet) continue; // fetch failed — don't report false missing
-          if (!enrolledSet.has(sid)) {
-            const cLabel = panel.formatCourseFullName(cg);
-            missingCourses.push(cLabel);
+          if (!enrolledSet.has(sid)) prelimMissing.push(cg);
+        }
+        if (prelimMissing.length > 0) {
+          preliminaryFlagged.push({ student: s, sid, prelimMissing });
+        }
+      }
+
+      // Stage 2: Cross-verify ONLY flagged students against official GetStudentCourseScore
+      // Resolves false positives AND distinguishes "enrolled in another class/group" vs "truly missing"
+      const studentCoursesMap = new Map();
+      const STU_BATCH = 4;
+      for (let i = 0; i < preliminaryFlagged.length; i += STU_BATCH) {
+        if (hlState.isStopped) break;
+        const slice = preliminaryFlagged.slice(i, i + STU_BATCH);
+        await Promise.all(
+          slice.map(async (item) => {
+            try {
+              const res = await panel.sendUnitBridgeCommand(tab.id, 'GET_STUDENT_COURSES', {
+                studentId: item.student.studentId
+              });
+              studentCoursesMap.set(item.sid, Array.isArray(res.courses) ? res.courses : null);
+            } catch (_) {
+              studentCoursesMap.set(item.sid, null);
+            }
+          })
+        );
+      }
+
+      if (hlState.isStopped) break;
+
+      for (const item of preliminaryFlagged) {
+        const { student: s, sid, prelimMissing } = item;
+        const sName = panel.studentName(s);
+        const actualCourses = studentCoursesMap.get(sid);
+
+        const actualByGroupId = new Map();
+        const actualByCourseId = new Map();
+        if (Array.isArray(actualCourses)) {
+          for (const rec of actualCourses) {
+            if (rec.courseGroupId != null) actualByGroupId.set(Number(rec.courseGroupId), rec);
+            if (rec.courseId != null && !actualByCourseId.has(Number(rec.courseId))) {
+              actualByCourseId.set(Number(rec.courseId), rec);
+            }
+          }
+        }
+
+        const trulyMissingCourses = [];
+        const wrongGroupCourses = [];
+        const otherGroupCodes = new Set();
+
+        for (const cg of prelimMissing) {
+          const cLabel = panel.formatCourseFullName(cg);
+          // 1. Exact same courseGroupId present in GetStudentCourseScore -> false positive resolved!
+          if (actualByGroupId.has(Number(cg.id))) {
+            continue;
+          }
+          // 2. Same courseId present, but registered under a DIFFERENT class/group!
+          const otherRec = actualByCourseId.get(Number(cg.courseId));
+          if (otherRec) {
+            const otherCode = String(otherRec.groupCode || otherRec.classRoomCode || otherRec.courseGroupId || 'نامشخص');
+            otherGroupCodes.add(otherCode);
+            wrongGroupCourses.push(cLabel);
             totalMissingEntries++;
             hlState.mismatchRows.push({
               'کلاس': clsName,
               'کد دانش‌آموز': sid,
               'نام دانش‌آموز': sName,
-              'درس جاافتاده': cLabel
+              'وضعیت': `ثبت‌شده در گروه/کلاس دیگر (${otherCode})`,
+              'درس': cLabel
             });
+            continue;
           }
+          // 3. Truly missing from student's unit selection
+          trulyMissingCourses.push(cLabel);
+          classHasTrulyMissing = true;
+          totalMissingEntries++;
+          hlState.mismatchRows.push({
+            'کلاس': clsName,
+            'کد دانش‌آموز': sid,
+            'نام دانش‌آموز': sName,
+            'وضعیت': 'ندارد (جاافتاده)',
+            'درس': cLabel
+          });
         }
 
-        if (missingCourses.length > 0) {
-          missingList.push(`${sName}: ${missingCourses.join('، ')} را ندارد`);
+        if (trulyMissingCourses.length > 0) {
+          missingList.push(`❌ ${sName}: ${trulyMissingCourses.join('، ')} را ندارد`);
+        }
+        if (wrongGroupCourses.length > 0) {
+          const grpTxt = Array.from(otherGroupCodes).join('، ');
+          missingList.push(
+            `🔄 ${sName}: ${wrongGroupCourses.length} درس را دارد ولی در گروه/کلاس دیگر (کد گروه: ${grpTxt}) ثبت شده است — ${wrongGroupCourses.slice(0, 5).join('، ')}${wrongGroupCourses.length > 5 ? ' و...' : ''}`
+          );
         }
       }
 
@@ -603,6 +683,7 @@
         classCards.push({
           type: 'ok',
           clsName,
+          hasTrulyMissing: false,
           summary: `✅ ${clsName}: کامل (${plan.students.length} دانش‌آموز × ${plan.groups.length} درس)`,
           missingList: []
         });
@@ -610,7 +691,8 @@
         classCards.push({
           type: 'warn',
           clsName,
-          summary: `⚠️ ${clsName}: ${missingList.length} دانش‌آموز از ${plan.students.length} نفر درس جاافتاده دارند`,
+          hasTrulyMissing: classHasTrulyMissing,
+          summary: `⚠️ ${clsName}: ${missingList.length} مورد مغایرت در ${plan.students.length} دانش‌آموز`,
           missingList
         });
       }
@@ -648,13 +730,15 @@
         }
         box.appendChild(ul);
 
-        const fixBtn = document.createElement('button');
-        fixBtn.type = 'button';
-        fixBtn.className = 'btn btn-xs btn-primary';
-        fixBtn.style.marginTop = '6px';
-        fixBtn.textContent = '✨ تکمیل با انتخاب واحد هوشمند';
-        fixBtn.addEventListener('click', () => panel.switchMainTab('smartUnit'));
-        box.appendChild(fixBtn);
+        if (card.hasTrulyMissing) {
+          const fixBtn = document.createElement('button');
+          fixBtn.type = 'button';
+          fixBtn.className = 'btn btn-xs btn-primary';
+          fixBtn.style.marginTop = '6px';
+          fixBtn.textContent = '✨ تکمیل با انتخاب واحد هوشمند';
+          fixBtn.addEventListener('click', () => panel.switchMainTab('smartUnit'));
+          box.appendChild(fixBtn);
+        }
       }
 
       frag.appendChild(box);
@@ -668,11 +752,11 @@
     hlEls.stateBadge.className = hlState.isStopped ? 'state-badge state-stopped' : 'state-badge state-done';
     hlEls.stateBadge.textContent = hlState.isStopped ? 'متوقف شد' : 'بررسی تکمیل شد';
     hlEls.mismatchCountBadge.textContent =
-      totalMissingEntries === 0 ? '✅ همه کلاس‌ها کامل' : `${totalMissingEntries} مورد جاافتاده`;
+      totalMissingEntries === 0 ? '✅ همه کلاس‌ها کامل' : `${totalMissingEntries} مورد مغایرت`;
 
     panel.appendLog(
       totalMissingEntries > 0 ? 'warn' : 'success',
-      `پایان چکاپ وضعیت مدرسه — کل موارد درس جاافتاده: ${totalMissingEntries} | دروس بدون دبیر: ${hlState.noTeacherGroups.length}`
+      `پایان چکاپ وضعیت مدرسه — کل موارد مغایرت انتخاب واحد: ${totalMissingEntries} | دروس بدون دبیر: ${hlState.noTeacherGroups.length}`
     );
   }
 
@@ -684,7 +768,7 @@
     if (!hlState.mismatchRows.length) return;
     panel.downloadCSVFile(
       'sidadesk-enrollment-mismatches.csv',
-      ['کلاس', 'کد دانش‌آموز', 'نام دانش‌آموز', 'درس جاافتاده'],
+      ['کلاس', 'کد دانش‌آموز', 'نام دانش‌آموز', 'وضعیت', 'درس'],
       hlState.mismatchRows
     );
   });

@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Core Controller (v1.2)
+ * SidaDesk — Core Controller (v1.3)
  * Manages:
  * - Unified 6-tab navigation + 3-dot overflow dropdown (Scanner, Excel Automator, About)
  * - Full-Page Dashboard mode (?mode=full) & live Sida tab selector
@@ -521,7 +521,7 @@
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '1.2',
+      schemaVersion: '1.3',
       exportedAt: null,
       portal: { origin: '', title: '', frameworks: [] },
       navigationTree: [],

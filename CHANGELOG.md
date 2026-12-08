@@ -4,6 +4,14 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.3] - 2026-12-09
+### Fixed
+- **Two-Stage Student Enrollment Cross-Verification (`🩺 وضعیت مدرسه`):** flagged students missing from a class's `GetCourseScoreByCourseGroup` list are now automatically cross-verified against their official individual unit selection (`GetStudentCourseScore`), eliminating false positives and clearly distinguishing courses registered under a **different class/group (`🔄 ثبت‌شده در گروه/کلاس دیگر`)** from genuinely missing courses (`❌ ندارد`) in both UI and CSV export.
+- **Defensive Kendo Grid Pagination (`unit-bridge.js`):** fixed `postKendoGrid` pagination loop to advance by `parsed.items.length` until `allItems.length >= total`, preventing silent truncation if Sida caps server-side page sizes below the requested `take`.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v1.3`.
+
 ## [v1.2] - 2026-12-09
 ### Added
 - **Unified 6-Tab Workflow + 3-Dot Overflow Menu (`⋮`):** reorganized the entire workspace into 6 intuitive primary tabs (`📚 تعریف دروس`, `👨‍🏫 تخصیص معلم`, `✨ انتخاب واحد هوشمند`, `🗑️ حذف و ویرایش درس`, `📊 کنترل نمرات`, `🩺 وضعیت مدرسه`) with secondary tools (`🔍 اسکنر`, `⚡ اکسل`, `ℹ️ درباره`) neatly moved under the top-right `⋮` menu.

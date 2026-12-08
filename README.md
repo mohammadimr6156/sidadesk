@@ -5,7 +5,7 @@
 **میز کار هوشمند، محلی و متن‌باز برای مدیریت سریع و بدون خطای سامانه سیدا (آموزش و پرورش ایران)**
 
 ![Platform](https://img.shields.io/badge/Platform-Chrome%20Extension%20MV3-0284C7?style=for-the-badge&logo=googlechrome&logoColor=white)
-[![Version](https://img.shields.io/badge/Version-v1.2-007AFF?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/Version-v1.3-007AFF?style=flat-square)](#)
 [![Language](https://img.shields.io/badge/Written%20in-JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](#)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -20,7 +20,7 @@
 
 ---
 
-## ✨ امکانات کلیدی (نسخه v1.2 — میز کار یکپارچه ۶ تب)
+## ✨ امکانات کلیدی (نسخه v1.3 — میز کار یکپارچه ۶ تب)
 
 با یک بار کلیک روی دکمه **«🔄 بارگذاری اطلاعات مدرسه از سیدا»** در بالای صفحه، هر ۶ تب اصلی به‌صورت هم‌زمان آماده کار می‌شوند (همراه با **چک‌باکس انتخاب کل سه‌حالته مشابه ویندوز**، **کادر راهنمای اختصاصی در هر تب** و **کادر گزارش زنده باز و بسته شونده**):
 
@@ -78,8 +78,8 @@
 .\build-release.ps1
 ```
 این دستور دو بسته تمیز در پوشه `release/` می‌سازد:
-- `SidaDesk-v1.2-Windows.zip` — برای آپلود در **GitHub Releases** (شامل `Install-SidaDesk.bat` و فقط دامنه `*://*.medu.ir/*`)
-- `SidaDesk-v1.2-ChromeWebStore.zip` — بسته آماده برای ارسال به **Chrome Web Store**
+- `SidaDesk-v1.3-Windows.zip` — برای آپلود در **GitHub Releases** (شامل `Install-SidaDesk.bat` و فقط دامنه `*://*.medu.ir/*`)
+- `SidaDesk-v1.3-ChromeWebStore.zip` — بسته آماده برای ارسال به **Chrome Web Store**
 
 ### روش ۳: نصب مستقیم از سورس پروژه (Developer Mode)
 1. در مرورگر کروم به آدرس `chrome://extensions` بروید.
