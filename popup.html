@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سیدا دسک — SidaDesk v1.3</title>
+  <title>سیدا دسک — SidaDesk v1.4</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -50,7 +50,7 @@
 
       <div class="header-badges">
         <div class="header-left-group">
-          <span class="badge version-badge">v1.3</span>
+          <span class="badge version-badge">v1.4</span>
           <span id="connectionStatus" class="status-pill status-checking">در حال بررسی تب...</span>
         </div>
         <div id="fullPageTabBar" class="full-tab-bar hidden">
@@ -401,45 +401,48 @@
           </section>
         </div>
 
-        <!-- ================= TAB 5: کنترل نمرات (فقط‌خواندنی) ================= -->
+        <!-- ================= TAB 5: کنترل نمرات (فقط‌خواندنی: غیرپودمانی و پودمانی مجزا) ================= -->
         <div id="tabPanelScores" class="tab-panel hidden">
           <div class="guide-box">
             <strong>💡 کاربرد این بخش (فقط‌خواندنی):</strong>
-            پیش از پایان مهلت ثبت نمرات اداره، کل مدرسه را در یک کلیک بررسی کنید تا ببینید کدام دبیر در کدام درس نمره را ثبت نکرده، نمره صفر گذاشته یا نمره اعشاری ثبت کرده است. دروس <strong>پودمانی</strong> و دروس <strong>بدون مستمر (مثل تربیت بدنی)</strong> به‌طور خودکار تفکیک می‌شوند تا خطای اشتباه نمایش داده نشود.
+            کنترل نمرات به دو بخش کاملاً مجزای <strong>📝 نمرات غیرپودمانی</strong> و <strong>🧩 نمرات پودمانی</strong> تقسیم شده است. دروس پودمانی به‌طور مستقیم از لیست رسمی سیدا تفکیک می‌شوند و دانش‌آموزان غایب، معاف، غیرفعال و قبولی دوره‌های قبل به‌صورت خودکار مستثنی می‌گردند تا هیچ خطای اشتباهی گزارش نشود.
           </div>
 
-          <section class="card">
+          <div class="sub-tabs" style="grid-template-columns: 1fr 1fr;" role="tablist" aria-label="تفکیک کنترل نمرات">
+            <button id="subTabScoreNonPoodBtn" class="sub-tab-btn active" type="button" role="tab" aria-selected="true">
+              📝 نمرات غیرپودمانی
+            </button>
+            <button id="subTabScorePoodBtn" class="sub-tab-btn" type="button" role="tab" aria-selected="false">
+              🧩 نمرات پودمانی
+            </button>
+          </div>
+
+          <!-- Sub-Panel 5A: نمرات غیرپودمانی -->
+          <section id="subPanelScoreNonPood" class="card">
             <div class="card-header">
-              <h2>بازرسی هوشمند نمرات مدرسه</h2>
+              <h2>بازرسی نمرات دروس غیرپودمانی</h2>
               <span id="scStateBadge" class="state-badge state-idle">آماده بررسی</span>
             </div>
 
-            <!-- Row 1: Period checkboxes -->
             <div class="audit-group-box">
-              <div class="audit-group-title">۱. دوره مورد بررسی (یکی یا چند مورد را انتخاب کنید):</div>
+              <div class="audit-group-title">۱. دوره مورد بررسی (دروس عادی و غیرپودمانی):</div>
               <div class="audit-checks-row">
                 <label class="pill-check"><input type="checkbox" id="scPeriodM1" checked /> <span>مستمر اول</span></label>
                 <label class="pill-check"><input type="checkbox" id="scPeriodT1" /> <span>ترم اول</span></label>
                 <label class="pill-check"><input type="checkbox" id="scPeriodM2" /> <span>مستمر دوم</span></label>
                 <label class="pill-check"><input type="checkbox" id="scPeriodT2" /> <span>ترم دوم</span></label>
-                <label class="pill-check pill-check-alt"><input type="checkbox" id="scPeriodPoodeman" /> <span>پودمان‌ها (۱ تا ۵)</span></label>
               </div>
             </div>
 
-            <!-- Row 2: Error type checkboxes -->
             <div class="audit-group-box" style="margin-top: 8px;">
               <div class="audit-group-title">۲. نوع خطاهای مورد بررسی:</div>
               <div class="audit-checks-row">
                 <label class="pill-check"><input type="checkbox" id="scErrMissing" checked /> <span>عدم ثبت نمره</span></label>
                 <label class="pill-check"><input type="checkbox" id="scErrZero" checked /> <span>نمره صفر (0)</span></label>
-                <label class="pill-check"><input type="checkbox" id="scErrDecimal" checked /> <span>نمره اعشاری / غیرصحیح</span></label>
+                <label class="pill-check"><input type="checkbox" id="scErrDecimal" checked /> <span>نمره اعشاری (غیرصحیح)</span></label>
               </div>
-              <div class="filter-grid" style="margin-top: 7px;">
-                <select id="scDecimalModeSelect" aria-label="حساسیت نمره اعشاری">
-                  <option value="any">هر عدد اعشاری (مثل 14.5 و 1.23)</option>
-                  <option value="nonQuarter">فقط اعشار غیر از 0.25 / 0.5 / 0.75</option>
-                </select>
-                <select id="scClassFilterSelect" aria-label="محدوده کلاس">
+              <div class="form-field" style="margin-top: 7px;">
+                <select id="scClassFilterSelect" class="select-full" aria-label="محدوده کلاس غیرپودمانی">
                   <option value="">کل مدرسه (همه کلاس‌ها)</option>
                 </select>
               </div>
@@ -453,12 +456,12 @@
                 placeholder="دروس بدون مستمر (با کاما جدا کنید)..."
               />
               <p class="helper-note" style="margin-top: 3px;">
-                دروس پودمانی خودکار از سیدا تشخیص داده می‌شوند و دروس لیست بالا هنگام بررسی «مستمر اول/دوم» خودکار کنار گذاشته می‌شوند.
+                دروس پودمانی خودکار از این بخش حذف می‌شوند؛ همچنین دروس بدون مستمر (هم از قوانین داخلی سیدا و هم از لیست بالا) هنگام بررسی مستمر اول و دوم کنار گذاشته می‌شوند.
               </p>
             </div>
 
             <div class="controls-grid" style="grid-template-columns: 1.6fr 0.8fr;">
-              <button id="scStartBtn" class="btn btn-primary" disabled>🔍 شروع بررسی نمرات</button>
+              <button id="scStartBtn" class="btn btn-primary" disabled>🔍 شروع بررسی نمرات غیرپودمانی</button>
               <button id="scStopBtn" class="btn btn-danger" disabled>⏹ توقف</button>
             </div>
 
@@ -474,12 +477,72 @@
             </div>
 
             <div class="blueprint-actions">
-              <button id="scExportCsvBtn" class="btn btn-sm btn-success" disabled>⬇ خروجی اکسل/CSV گزارش نمرات</button>
+              <button id="scExportCsvBtn" class="btn btn-sm btn-success" disabled>⬇ خروجی اکسل/CSV نمرات غیرپودمانی</button>
               <span id="scResultCountBadge" class="count-badge">0 مورد</span>
             </div>
 
             <div id="scResultsContainer" class="checklist-box checklist-box-lg" style="margin-top: 8px;">
-              <div class="helper-note" style="text-align:center;padding:16px;">دوره‌ها و خطاهای دلخواه را تیک بزنید و «شروع بررسی نمرات» را بزنید.</div>
+              <div class="helper-note" style="text-align:center;padding:16px;">دوره‌ها و خطاهای دلخواه را تیک بزنید و «شروع بررسی نمرات غیرپودمانی» را بزنید.</div>
+            </div>
+          </section>
+
+          <!-- Sub-Panel 5B: نمرات پودمانی -->
+          <section id="subPanelScorePood" class="card hidden">
+            <div class="card-header">
+              <h2>بازرسی نمرات دروس پودمانی</h2>
+              <span id="psStateBadge" class="state-badge state-idle">آماده بررسی</span>
+            </div>
+
+            <div id="psDetectedInfo" class="info-strip">ابتدا اطلاعات مدرسه را از بالا بارگذاری کنید تا دروس پودمانی شناسایی شوند.</div>
+
+            <div class="audit-group-box" style="margin-top: 8px;">
+              <div class="audit-group-title">۱. انتخاب پودمان‌های مورد بررسی (تکی یا هم‌زمان):</div>
+              <div class="audit-checks-row">
+                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood1" checked /> <span>پودمان ۱</span></label>
+                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood2" /> <span>پودمان ۲</span></label>
+                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood3" /> <span>پودمان ۳</span></label>
+                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood4" /> <span>پودمان ۴</span></label>
+                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood5" /> <span>پودمان ۵</span></label>
+              </div>
+            </div>
+
+            <div class="audit-group-box" style="margin-top: 8px;">
+              <div class="audit-group-title">۲. نوع خطاهای مورد بررسی:</div>
+              <div class="audit-checks-row">
+                <label class="pill-check"><input type="checkbox" id="psErrMissing" checked /> <span>عدم ثبت نمره</span></label>
+                <label class="pill-check"><input type="checkbox" id="psErrZero" checked /> <span>نمره صفر</span></label>
+                <label class="pill-check"><input type="checkbox" id="psErrDecimal" checked /> <span>نمره اعشاری (غیرصحیح)</span></label>
+              </div>
+              <div class="form-field" style="margin-top: 7px;">
+                <select id="psClassFilterSelect" class="select-full" aria-label="محدوده کلاس پودمانی">
+                  <option value="">کل مدرسه (همه کلاس‌ها)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="controls-grid" style="grid-template-columns: 1.6fr 0.8fr;">
+              <button id="psStartBtn" class="btn btn-primary" disabled>🔍 شروع بررسی نمرات پودمانی</button>
+              <button id="psStopBtn" class="btn btn-danger" disabled>⏹ توقف</button>
+            </div>
+
+            <div class="progress-track" style="margin-top: 8px; margin-bottom: 6px;">
+              <div id="psProgressFill" class="progress-fill"></div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-box"><span class="stat-label">دروس بررسی‌شده</span><strong id="psStatChecked" class="stat-value">0</strong></div>
+              <div class="stat-box stat-error"><span class="stat-label">عدم ثبت</span><strong id="psStatMissing" class="stat-value">0</strong></div>
+              <div class="stat-box stat-error"><span class="stat-label">نمره صفر</span><strong id="psStatZero" class="stat-value">0</strong></div>
+              <div class="stat-box"><span class="stat-label">اعشاری</span><strong id="psStatDecimal" class="stat-value">0</strong></div>
+            </div>
+
+            <div class="blueprint-actions">
+              <button id="psExportCsvBtn" class="btn btn-sm btn-success" disabled>⬇ خروجی اکسل/CSV نمرات پودمانی</button>
+              <span id="psResultCountBadge" class="count-badge">0 مورد</span>
+            </div>
+
+            <div id="psResultsContainer" class="checklist-box checklist-box-lg" style="margin-top: 8px;">
+              <div class="helper-note" style="text-align:center;padding:16px;">پودمان‌های مورد نظر (۱ تا ۵) و خطاها را تیک بزنید و «شروع بررسی نمرات پودمانی» را بزنید.</div>
             </div>
           </section>
         </div>
@@ -684,7 +747,7 @@
               <div class="about-logo" aria-hidden="true">SD</div>
               <div>
                 <h2 class="about-title">سیدا دسک (SidaDesk)</h2>
-                <p class="about-tagline">میز کار هوشمند، محلی و متن‌باز برای مدیریت سامانه سیدا — نسخه <strong>v1.3</strong></p>
+                <p class="about-tagline">میز کار هوشمند، محلی و متن‌باز برای مدیریت سامانه سیدا — نسخه <strong>v1.4</strong></p>
               </div>
             </div>
             <p class="about-desc">

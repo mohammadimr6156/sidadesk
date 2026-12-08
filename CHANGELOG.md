@@ -4,6 +4,17 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.4] - 2026-12-09
+### Added
+- **Separate Non-Poodemani & Poodemani Score Audit Sub-Tabs (`📊 کنترل نمرات`):**
+  - **📝 نمرات غیرپودمانی:** audits strictly non-Poodemani courses via Sida's exact `api/courseScore/GetCourseScoreByCourseGroupForScore` (`shiftId: "1"/"2"`) reading `mostamar1`, `nimeh1`, `mostamar2`, `nimeh2`, automatically excluding absent/exempt (`absence1..4 > 1`), inactive (`studentStateTypeId` in `[2,4,6,7,11,12,13]`), term-2-only (`scoreTypeId == 3`), and no-continuous courses via Sida's native `scoreComputService` + editable keywords.
+  - **🧩 نمرات پودمانی:** automatically identifies official Poodemani course groups via `api/CourseGroup/GetPoodemaniCourseGroupByClassRoom` (and `GetShayestegiCourseGroupByClassRoom`), provides **5 separate checkboxes (`پودمان ۱` to `پودمان ۵`)**, and audits exact `valPoodemani` scores via `api/TopicScore/GetCourseScoreByCourseGroupForPoodemani` (correctly treating `0.01` as zero and skipping `isGhabool == 1`, absent, and inactive students).
+- Separate UTF-8 BOM CSV exports for both Non-Poodemani and Poodemani score reports.
+
+### Changed
+- Removed the decimal granularity dropdown; checking «نمره اعشاری (غیرصحیح)» now flags all non-integer decimal scores uniformly.
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v1.4`.
+
 ## [v1.3] - 2026-12-09
 ### Fixed
 - **Two-Stage Student Enrollment Cross-Verification (`🩺 وضعیت مدرسه`):** flagged students missing from a class's `GetCourseScoreByCourseGroup` list are now automatically cross-verified against their official individual unit selection (`GetStudentCourseScore`), eliminating false positives and clearly distinguishing courses registered under a **different class/group (`🔄 ثبت‌شده در گروه/کلاس دیگر`)** from genuinely missing courses (`❌ ندارد`) in both UI and CSV export.

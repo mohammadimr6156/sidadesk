@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Core Controller (v1.3)
+ * SidaDesk — Core Controller (v1.4)
  * Manages:
  * - Unified 6-tab navigation + 3-dot overflow dropdown (Scanner, Excel Automator, About)
  * - Full-Page Dashboard mode (?mode=full) & live Sida tab selector
@@ -121,6 +121,7 @@
     classRooms: [],
     students: [],
     allCourseGroups: [],
+    poodemaniCourseGroupIds: [],
     teachers: [],
     listeners: []
   };
@@ -482,14 +483,16 @@
       schoolStore.classRooms = res.classRooms || [];
       schoolStore.students = res.students || [];
       schoolStore.allCourseGroups = res.allCourseGroups || [];
+      schoolStore.poodemaniCourseGroupIds = res.poodemaniCourseGroupIds || [];
       schoolStore.teachers = res.teachers || [];
 
+      const poodCount = schoolStore.allCourseGroups.filter((g) => g.__isPoodemani).length;
       const uc = schoolStore.userContext;
       els.globalSchoolTitle.textContent = uc.schoolTitle
         ? `${uc.schoolTitle}${uc.timeYearTypeTitle ? ` (${uc.timeYearTypeTitle})` : ''}`
         : 'اطلاعات مدرسه بارگذاری شد';
       els.globalSchoolCounts.textContent =
-        `${schoolStore.classRooms.length} کلاس | ${schoolStore.students.length} دانش‌آموز | ${schoolStore.allCourseGroups.length} درس‌گروه | ${schoolStore.teachers.length} دبیر`;
+        `${schoolStore.classRooms.length} کلاس | ${schoolStore.students.length} دانش‌آموز | ${schoolStore.allCourseGroups.length} درس‌گروه (${poodCount} پودمانی) | ${schoolStore.teachers.length} دبیر`;
 
       appendLog('success', `اطلاعات مدرسه بارگذاری شد: ${els.globalSchoolCounts.textContent}`);
       notifySchoolListeners();
@@ -521,7 +524,7 @@
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '1.3',
+      schemaVersion: '1.4',
       exportedAt: null,
       portal: { origin: '', title: '', frameworks: [] },
       navigationTree: [],

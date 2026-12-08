@@ -1,28 +1,33 @@
 /**
- * SidaDesk — MAIN World Sida API Bridge (v1.3)
+ * SidaDesk — MAIN World Sida API Bridge (v1.4)
  *
  * Uses Sida's authenticated AngularJS 1.x `dataService` & `$http` to power:
- * 1. Unified school data loading (Grades, Classes, Students, CourseGroups, Teachers).
+ * 1. Unified school data loading (Grades, Classes, Students, All CourseGroups, Official Poodemani CourseGroups, Teachers).
  * 2. Bulk Class Approved Courses Setup (AddCourseGroup / DeleteCourseGroup + enrollment safety check).
  * 3. Teacher-Centric Course Assignment & Unassign (ValidationForChengeTeacher + UpdateCourseGroupForPersonel).
  * 4. Smart Additive-Only Unit Selection (Compute — strictly adds missing courses, NEVER deletes or alters grades).
  * 5. Single-Course Student Management & Safe Force-Delete (GetCourseScoreByCourseGroup + DeleteStudentUnitSelection + HasFinal).
- * 6. Smart Grade Audit (dynamic scoreClassController field discovery + automatic normal / no-continuous / poodemani separation).
+ * 6. Exact Sida Non-Poodemani (`api/courseScore/GetCourseScoreByCourseGroupForScore`: mostamar1/nimeh1/mostamar2/nimeh2)
+ *    and Poodemani (`api/TopicScore/GetCourseScoreByCourseGroupForPoodemani`: valPoodemani/valMostamar) Score Auditing.
  */
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.3';
+  const BRIDGE_VERSION = '1.4';
   if (window.__SD_SIDA_UNIT_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_UNIT_BRIDGE_VERSION__ = BRIDGE_VERSION;
 
   const cache = {
     groupTypes: [],
     groupModelTypes: [],
-    scoreSchema: null
+    poodemaniTopicUrl: null,
+    poodemaniTopicsByKey: new Map()
   };
 
-  // Fallback Persian keywords for courses that typically have NO continuous (مستمر) grades
+  // Exact Sida studentStateTypeId values excluded from grade entry (from scoreClassController & poodemaniScoreClassController)
+  const NON_SCORED_STUDENT_STATES = new Set([2, 4, 6, 7, 11, 12, 13]);
+
+  // Fallback Persian keywords for non-poodemani courses that typically have NO continuous (مستمر) grades
   const DEFAULT_NO_CONTINUOUS_KEYWORDS = ['تربیت بدنی', 'انضباط', 'ورزش', 'کارآموزی'];
 
   function normalizeFa(str) {
@@ -79,12 +84,13 @@
     const $http = injector.has('$http') ? injector.get('$http') : null;
     const $rootScope = injector.has('$rootScope') ? injector.get('$rootScope') : null;
     const $state = injector.has('$state') ? injector.get('$state') : null;
+    const scoreComputService = injector.has('scoreComputService') ? injector.get('scoreComputService') : null;
 
     if (!dataService && !$http) {
       throw new Error('سرویس dataService / $http سیدا در دسترس نیست.');
     }
 
-    return { ng, dataService, $http, $rootScope, $state };
+    return { ng, dataService, $http, $rootScope, $state, scoreComputService };
   }
 
   function extractErrorText(err) {
@@ -223,7 +229,9 @@
       personelTypesRaw,
       classRooms,
       students,
-      allCourseGroups,
+      allCourseGroupsRaw,
+      poodemaniGroupsPrimary,
+      shayestegiGroups,
       teachersActive,
       teachersOther
     ] = await Promise.all([
@@ -234,9 +242,45 @@
       postKendoGrid(services, 'api/ClassRoom/GetClassRoom', {}, { pageSize: 500, maxTotal: 1000 }).catch(() => []),
       postKendoGrid(services, 'api/RegisterStudent/GetMainRegisterStudent', {}, { pageSize: 500, maxTotal: 3000 }),
       postKendoGrid(services, 'api/CourseGroup/GetCourseGroupByClassRoomID', {}, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
+      postKendoGrid(services, 'api/CourseGroup/GetPoodemaniCourseGroupByClassRoom', {}, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
+      postKendoGrid(services, 'api/CourseGroup/GetShayestegiCourseGroupByClassRoom', {}, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
       postKendoGrid(services, 'api/SchoolPersonel/GetAllSchoolPersonel', { status: true }, { pageSize: 300, maxTotal: 1000 }).catch(() => []),
       postKendoGrid(services, 'api/SchoolPersonel/GetAllSchoolPersonel', { status: false }, { pageSize: 300, maxTotal: 1000 }).catch(() => [])
     ]);
+
+    let poodemaniGroups = poodemaniGroupsPrimary || [];
+    if (!poodemaniGroups.length) {
+      poodemaniGroups = await postKendoGrid(
+        services,
+        'api/CourseGroup/GetPoodemaniCourseGroupByClassRoom',
+        { isOptionalCourse: false },
+        { pageSize: 500, maxTotal: 2500 }
+      ).catch(() => []);
+    }
+
+    const poodemaniIdSet = new Set();
+    const poodemaniById = new Map();
+    for (const pg of [...(poodemaniGroups || []), ...(shayestegiGroups || [])]) {
+      const pid = Number(pg.id ?? pg.courseGroupId);
+      if (pid) {
+        poodemaniIdSet.add(pid);
+        poodemaniById.set(pid, pg);
+      }
+    }
+
+    const allCourseGroups = [];
+    const seenCgIds = new Set();
+    for (const cg of allCourseGroupsRaw || []) {
+      const id = Number(cg.id ?? cg.courseGroupId);
+      const isPood = poodemaniIdSet.has(id) || Number(cg.courseFlagTypeId || 0) >= 5 || cg.isPoodemani === true;
+      allCourseGroups.push({ ...cg, __isPoodemani: isPood });
+      if (id) seenCgIds.add(id);
+    }
+    for (const [pid, pg] of poodemaniById.entries()) {
+      if (!seenCgIds.has(pid)) {
+        allCourseGroups.push({ ...pg, id: pg.id ?? pg.courseGroupId, __isPoodemani: true });
+      }
+    }
 
     const gradeTypes = unwrapKendoList(services, gradeTypesRaw).items;
     cache.groupTypes = unwrapKendoList(services, groupTypesRaw).items;
@@ -263,7 +307,9 @@
       timeYearTypeId: uc.timeYearTypeId || null,
       timeDoreTypeId: uc.timeDoreTypeId || null,
       stageTypeId: uc.stageTypeId || null,
-      stageTypeTitle: uc.stageTypeTitle || ''
+      stageTypeTitle: uc.stageTypeTitle || '',
+      organizationTypeId: uc.organizationTypeId || null,
+      schoolModelTypeId: uc.schoolModelTypeId || null
     };
 
     return {
@@ -275,6 +321,7 @@
       classRooms: cleanPlainObject(classRooms),
       students: cleanPlainObject(students),
       allCourseGroups: cleanPlainObject(allCourseGroups),
+      poodemaniCourseGroupIds: Array.from(poodemaniIdSet),
       teachers: cleanPlainObject(Array.from(teacherMap.values()))
     };
   }
@@ -651,165 +698,79 @@
     };
   }
 
-  /* ===================== 4. SMART GRADE SCHEMA & SCORE AUDIT (v1.2) ===================== */
+  /* ===================== 4. EXACT SIDA SCORE AUDIT (v1.4) ===================== */
 
-  const SCORE_FIELD_CANDIDATES = {
-    mostamar1: ['continuousScore1', 'firstContinuousScore', 'mostamar1', 'continuousFirst', 'scoreContinuous1', 'continuous1', 'firstContinuous', 'scoreC1', 'score1'],
-    term1: ['finalScore1', 'firstFinalScore', 'payani1', 'term1Score', 'finalFirst', 'scoreFinal1', 'final1', 'firstTerm', 'scoreT1', 'score2'],
-    mostamar2: ['continuousScore2', 'secondContinuousScore', 'mostamar2', 'continuousSecond', 'scoreContinuous2', 'continuous2', 'secondContinuous', 'scoreC2', 'score3'],
-    term2: ['finalScore2', 'secondFinalScore', 'payani2', 'term2Score', 'finalSecond', 'scoreFinal2', 'final2', 'secondTerm', 'scoreT2', 'score4'],
-    poodeman1: ['poodeman1', 'poodemani1', 'module1', 'scorePoodeman1', 'podeman1', 'p1'],
-    poodeman2: ['poodeman2', 'poodemani2', 'module2', 'scorePoodeman2', 'podeman2', 'p2'],
-    poodeman3: ['poodeman3', 'poodemani3', 'module3', 'scorePoodeman3', 'podeman3', 'p3'],
-    poodeman4: ['poodeman4', 'poodemani4', 'module4', 'scorePoodeman4', 'podeman4', 'p4'],
-    poodeman5: ['poodeman5', 'poodemani5', 'module5', 'scorePoodeman5', 'podeman5', 'p5']
-  };
-
-  function isValidScoreNumber(val) {
-    if (val === null || val === undefined || val === '') return false;
-    const n = Number(val);
-    return Number.isFinite(n) && n >= 0 && n <= 20;
-  }
+  const KNOWN_SCORE_KEYS = [
+    'mostamar1', 'nimeh1', 'mostamar2', 'nimeh2', 'shahrivar', 'mordad', 'mehr', 'dey',
+    'valMostamar', 'valPoodemani'
+  ];
 
   function detectRowHasAnyScore(row) {
     if (!row || typeof row !== 'object') return false;
-    const allKnown = Object.values(SCORE_FIELD_CANDIDATES).flat();
-    for (const k of allKnown) {
+    for (const k of KNOWN_SCORE_KEYS) {
       if (row[k] !== undefined && row[k] !== null && row[k] !== '') {
         const n = Number(row[k]);
-        if (Number.isFinite(n) && n >= 0) return true;
+        if (Number.isFinite(n) && n > 0) return true;
       }
     }
-    // Generic check for any *score* / *mark* / *poodeman* numeric field
     for (const [k, v] of Object.entries(row)) {
       if (v === null || v === undefined || v === '') continue;
-      if (/(score|mark|mostamar|payani|poodeman|podeman|term)/i.test(k) && !/(id|type|title|status|code|date|count)/i.test(k)) {
+      if (/(score|mark|mostamar|nimeh|payani|poodeman)/i.test(k) && !/(id|type|title|status|code|date|count|absence)/i.test(k)) {
         const n = Number(v);
-        if (Number.isFinite(n) && n >= 0) return true;
+        if (Number.isFinite(n) && n > 0) return true;
       }
     }
     return false;
   }
 
-  function resolveUrlFromTemplate(tplPath) {
-    if (!tplPath) return null;
-    let clean = String(tplPath).split('?')[0].trim();
-    if (/^(sida|app)\//i.test(clean)) clean = '/' + clean;
-    try {
-      return new URL(clean, window.location.origin).href;
-    } catch (_) {
-      return null;
+  function resolveApplicableNonPoodemaniSlots(services, courseGroup, customNoContinuousKeywords) {
+    const allowed = { mostamar1: true, nimeh1: true, mostamar2: true, nimeh2: true };
+
+    // 1. Sida rule (scoreClassController.js lines 43 & 283): scoreTypeId == 3 ONLY has nimeh2 (پایانی دوم)
+    if (Number(courseGroup?.scoreTypeId) === 3) {
+      return { mostamar1: false, nimeh1: false, mostamar2: false, nimeh2: true, courseKind: 'term2Only' };
     }
-  }
 
-  async function discoverLiveScoreSchema(services) {
-    if (cache.scoreSchema) return cache.scoreSchema;
-
-    const schema = {
-      scoreUrl: 'api/CourseScore/GetCourseScoreByCourseGroup',
-      poodemaniScoreUrl: null,
-      fields: {
-        mostamar1: null,
-        term1: null,
-        mostamar2: null,
-        term2: null,
-        poodeman1: null,
-        poodeman2: null,
-        poodeman3: null,
-        poodeman4: null,
-        poodeman5: null
-      }
-    };
-
-    try {
-      const states = services.$state && typeof services.$state.get === 'function' ? services.$state.get() : [];
-      const targets = states.filter((st) => st && /^(scoreClass|poodemaniScoreClass)$/i.test(st.name || ''));
-
-      for (const st of targets) {
-        if (!st.templateUrl || !st.controller) continue;
-        const cleanTpl = String(st.templateUrl).split('?')[0];
-        const dir = cleanTpl.slice(0, cleanTpl.lastIndexOf('/') + 1);
-        const ctrlUrl = resolveUrlFromTemplate(dir + st.controller + '.js');
-        if (!ctrlUrl) continue;
-
-        try {
-          const res = await fetch(ctrlUrl, { cache: 'force-cache', credentials: 'same-origin' });
-          if (!res.ok) continue;
-          const js = await res.text();
-
-          // Extract Kendo Grid column field <-> Persian title pairs
-          const colRe = /\{\s*[^{}]*?\bfield\s*:\s*['"]([a-zA-Z0-9_]+)['"][^{}]*?\btitle\s*:\s*['"]([^'"]+)['"][^{}]*?\}/g;
-          const colReRev = /\{\s*[^{}]*?\btitle\s*:\s*['"]([^'"]+)['"][^{}]*?\bfield\s*:\s*['"]([a-zA-Z0-9_]+)['"][^{}]*?\}/g;
-
-          const pairs = [];
-          let m;
-          while ((m = colRe.exec(js)) !== null) pairs.push({ field: m[1], title: normalizeFa(m[2]) });
-          while ((m = colReRev.exec(js)) !== null) pairs.push({ field: m[2], title: normalizeFa(m[1]) });
-
-          for (const { field, title } of pairs) {
-            if (/مستمر\s*(اول|1|۱)/.test(title) && !schema.fields.mostamar1) schema.fields.mostamar1 = field;
-            else if (/(پایانی|ترم|نوبت)\s*(اول|1|۱)/.test(title) && !schema.fields.term1) schema.fields.term1 = field;
-            else if (/مستمر\s*(دوم|2|۲)/.test(title) && !schema.fields.mostamar2) schema.fields.mostamar2 = field;
-            else if (/(پایانی|ترم|نوبت)\s*(دوم|2|۲)/.test(title) && !schema.fields.term2) schema.fields.term2 = field;
-            else if (/پودمان\s*(اول|1|۱)/.test(title) && !schema.fields.poodeman1) schema.fields.poodeman1 = field;
-            else if (/پودمان\s*(دوم|2|۲)/.test(title) && !schema.fields.poodeman2) schema.fields.poodeman2 = field;
-            else if (/پودمان\s*(سوم|3|۳)/.test(title) && !schema.fields.poodeman3) schema.fields.poodeman3 = field;
-            else if (/پودمان\s*(چهارم|4|۴)/.test(title) && !schema.fields.poodeman4) schema.fields.poodeman4 = field;
-            else if (/پودمان\s*(پنجم|5|۵)/.test(title) && !schema.fields.poodeman5) schema.fields.poodeman5 = field;
+    // 2. Sida native scoreComputService.processCousreScore (scoreClassController.js line 232)
+    const uc = services.$rootScope?.userContext || {};
+    if (services.scoreComputService && typeof services.scoreComputService.processCousreScore === 'function') {
+      try {
+        const res = services.scoreComputService.processCousreScore(
+          courseGroup.groupTypeId || 1,
+          uc.timeDoreTypeId,
+          uc.timeYearTypeId,
+          uc.organizationTypeId,
+          courseGroup.scoreTypeId
+        );
+        if (res && typeof res === 'object') {
+          const isAdult =
+            [5, 12, 23].includes(Number(uc.organizationTypeId)) ||
+            [6, 11, 13].includes(Number(uc.schoolModelTypeId));
+          const isSpecialStage = [5, 45].includes(Number(uc.stageTypeId));
+          if (!isAdult && !isSpecialStage) {
+            if (res.mostamar1 !== undefined) allowed.mostamar1 = Number(res.mostamar1) > 0;
+            if (res.nimeh1 !== undefined) allowed.nimeh1 = Number(res.nimeh1) > 0;
+            if (res.mostamar2 !== undefined) allowed.mostamar2 = Number(res.mostamar2) > 0;
+            if (res.nimeh2 !== undefined) allowed.nimeh2 = Number(res.nimeh2) > 0;
           }
-
-          if (/poodemaniScoreClass/i.test(st.name)) {
-            const urlM = js.match(/url\s*:\s*['"]([^'"]*CourseScore[^'"]*|[^'"]*Poodeman[^'"]*)['"]/i);
-            if (urlM) schema.poodemaniScoreUrl = urlM[1];
-          }
-        } catch (_) {}
-      }
-    } catch (_) {}
-
-    cache.scoreSchema = schema;
-    return schema;
-  }
-
-  function resolveFieldValue(row, slotKey, discoveredSchema) {
-    const discoveredName = discoveredSchema?.fields?.[slotKey];
-    if (discoveredName && Object.prototype.hasOwnProperty.call(row, discoveredName)) {
-      return { foundKey: discoveredName, value: row[discoveredName] };
-    }
-    for (const candidate of SCORE_FIELD_CANDIDATES[slotKey] || []) {
-      if (Object.prototype.hasOwnProperty.call(row, candidate)) {
-        return { foundKey: candidate, value: row[candidate] };
-      }
-    }
-    return { foundKey: discoveredName || null, value: undefined };
-  }
-
-  function classifyCourseGroupKind(courseGroup, sampleRow, customNoContinuousKeywords) {
-    // 1. Check Sida's native Poodemani / Shayestegi flags (courseFlagTypeId >= 5 or explicit poodemani fields)
-    const flagId = Number(courseGroup?.courseFlagTypeId ?? sampleRow?.courseFlagTypeId ?? 0);
-    if (
-      flagId >= 5 ||
-      courseGroup?.isPoodemani === true ||
-      sampleRow?.isPoodemani === true ||
-      (sampleRow && SCORE_FIELD_CANDIDATES.poodeman1.some((k) => Object.prototype.hasOwnProperty.call(sampleRow, k)))
-    ) {
-      return 'poodemani';
+        }
+      } catch (_) {}
     }
 
-    // 2. Check Sida's native no-continuous flags (if present) or Persian course title keywords (تربیت بدنی / انضباط)
-    if (courseGroup?.hasContinuous === false || sampleRow?.hasContinuous === false || sampleRow?.isContinuousDisabled === true) {
-      return 'noContinuous';
-    }
-
+    // 3. Editable Persian keyword safeguard for courses without continuous grades (تربیت بدنی / انضباط / ورزش / کارآموزی)
     const titleNorm = normalizeFa(courseGroup?.title || courseGroup?.courseTitle || '');
-    const kws = Array.isArray(customNoContinuousKeywords) && customNoContinuousKeywords.length
-      ? customNoContinuousKeywords
-      : DEFAULT_NO_CONTINUOUS_KEYWORDS;
+    const kws =
+      Array.isArray(customNoContinuousKeywords) && customNoContinuousKeywords.length
+        ? customNoContinuousKeywords
+        : DEFAULT_NO_CONTINUOUS_KEYWORDS;
 
     if (kws.some((kw) => kw && titleNorm.includes(normalizeFa(kw)))) {
-      return 'noContinuous';
+      allowed.mostamar1 = false;
+      allowed.mostamar2 = false;
     }
 
-    return 'normal';
+    const courseKind = !allowed.mostamar1 && !allowed.mostamar2 ? 'noContinuous' : 'normal';
+    return { ...allowed, courseKind };
   }
 
   async function handleGetCourseGroupStudents({ courseGroupId }) {
@@ -832,59 +793,205 @@
     };
   }
 
-  async function handleGetCourseGroupScores({ courseGroup, customNoContinuousKeywords }) {
+  /**
+   * Non-Poodemani Score Fetcher (uses EXACT Sida endpoint: api/courseScore/GetCourseScoreByCourseGroupForScore)
+   * Exact fields: mostamar1 (absence1), nimeh1 (absence2), mostamar2 (absence3), nimeh2 (absence4)
+   */
+  async function handleGetNonPoodemaniScores({ courseGroup, wantShifts, customNoContinuousKeywords }) {
     const services = getAngularServices();
-    const schema = await discoverLiveScoreSchema(services);
+    const slotPolicy = resolveApplicableNonPoodemaniSlots(services, courseGroup, customNoContinuousKeywords);
 
-    const rows = await postKendoGrid(
-      services,
-      schema.scoreUrl || 'api/CourseScore/GetCourseScoreByCourseGroup',
-      { courseGroup: [Number(courseGroup.id)] },
-      { pageSize: 500, maxTotal: 1000 }
-    );
+    const shiftsToFetch = [];
+    const reqShifts = Array.isArray(wantShifts) && wantShifts.length ? wantShifts : ['1', '2'];
+    if (reqShifts.includes('1') && (slotPolicy.mostamar1 || slotPolicy.nimeh1)) shiftsToFetch.push('1');
+    if (reqShifts.includes('2') && (slotPolicy.mostamar2 || slotPolicy.nimeh2)) shiftsToFetch.push('2');
 
-    const sampleRow = rows[0] || null;
-    const courseKind = classifyCourseGroupKind(courseGroup, sampleRow, customNoContinuousKeywords);
-
-    const normalizedRows = rows.map((row) => {
-      const m1 = resolveFieldValue(row, 'mostamar1', schema);
-      const t1 = resolveFieldValue(row, 'term1', schema);
-      const m2 = resolveFieldValue(row, 'mostamar2', schema);
-      const t2 = resolveFieldValue(row, 'term2', schema);
-      const p1 = resolveFieldValue(row, 'poodeman1', schema);
-      const p2 = resolveFieldValue(row, 'poodeman2', schema);
-      const p3 = resolveFieldValue(row, 'poodeman3', schema);
-      const p4 = resolveFieldValue(row, 'poodeman4', schema);
-      const p5 = resolveFieldValue(row, 'poodeman5', schema);
-
+    if (shiftsToFetch.length === 0) {
       return {
-        studentId: row.studentId ?? row.id,
-        studentName: `${row.studentFirstName || row.firstName || row.name || ''} ${row.studentLastName || row.lastName || row.lName || ''}`.trim(),
-        scores: {
-          mostamar1: m1.value,
-          term1: t1.value,
-          mostamar2: m2.value,
-          term2: t2.value,
-          poodeman1: p1.value,
-          poodeman2: p2.value,
-          poodeman3: p3.value,
-          poodeman4: p4.value,
-          poodeman5: p5.value
+        ok: true,
+        courseKind: slotPolicy.courseKind,
+        allowedSlots: {
+          mostamar1: slotPolicy.mostamar1,
+          nimeh1: slotPolicy.nimeh1,
+          mostamar2: slotPolicy.mostamar2,
+          nimeh2: slotPolicy.nimeh2
         },
-        detectedKeys: {
-          mostamar1: m1.foundKey,
-          term1: t1.foundKey,
-          mostamar2: m2.foundKey,
-          term2: t2.foundKey
-        }
+        rows: []
       };
-    });
+    }
+
+    const byStudentId = new Map();
+
+    for (const shiftId of shiftsToFetch) {
+      const shiftRows = await postKendoGrid(
+        services,
+        'api/courseScore/GetCourseScoreByCourseGroupForScore',
+        { courseGroup: [Number(courseGroup.id)], shiftId: String(shiftId) },
+        { pageSize: 200, maxTotal: 1000 }
+      );
+
+      for (const r of shiftRows) {
+        if (NON_SCORED_STUDENT_STATES.has(Number(r.studentStateTypeId))) continue;
+        const sid = String(r.studentId ?? r.id);
+        const existing = byStudentId.get(sid) || {
+          studentId: r.studentId ?? r.id,
+          studentName: `${r.name || r.studentFirstName || r.firstName || ''} ${r.lName || r.studentLastName || r.lastName || ''}`.trim() || sid,
+          scores: {},
+          absences: {}
+        };
+        if (shiftId === '1') {
+          existing.scores.mostamar1 = r.mostamar1;
+          existing.absences.mostamar1 = Number(r.absence1 || 0);
+          existing.scores.nimeh1 = r.nimeh1;
+          existing.absences.nimeh1 = Number(r.absence2 || 0);
+        } else if (shiftId === '2') {
+          existing.scores.mostamar2 = r.mostamar2;
+          existing.absences.mostamar2 = Number(r.absence3 || 0);
+          existing.scores.nimeh2 = r.nimeh2;
+          existing.absences.nimeh2 = Number(r.absence4 || 0);
+        }
+        byStudentId.set(sid, existing);
+      }
+    }
 
     return {
       ok: true,
-      courseKind,
-      studentCount: rows.length,
-      rows: normalizedRows
+      courseKind: slotPolicy.courseKind,
+      allowedSlots: {
+        mostamar1: slotPolicy.mostamar1,
+        nimeh1: slotPolicy.nimeh1,
+        mostamar2: slotPolicy.mostamar2,
+        nimeh2: slotPolicy.nimeh2
+      },
+      rows: Array.from(byStudentId.values())
+    };
+  }
+
+  /**
+   * Discover & fetch the exact Poodemani CourseTopics (پودمان ۱..۵) for a Poodemani course group.
+   * Reads /Sida/App/directives/popupPoodemaniCourseTopic.js once (cached) to get Sida's exact topic list API,
+   * and falls back to api/PoodemaniUnitSelection/GetPoodemans.
+   */
+  async function discoverPoodemaniTopicUrl() {
+    if (cache.poodemaniTopicUrl) return cache.poodemaniTopicUrl;
+    try {
+      const url = new URL('/Sida/App/directives/popupPoodemaniCourseTopic.js', window.location.origin).href;
+      const res = await fetch(url, { cache: 'force-cache', credentials: 'same-origin' });
+      if (res.ok) {
+        const js = await res.text();
+        const m = js.match(/['"](\/?api\/[A-Za-z0-9_/\-]+)['"]/i);
+        if (m) {
+          cache.poodemaniTopicUrl = m[1];
+          return cache.poodemaniTopicUrl;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function getCoursePoodemaniTopics(services, courseGroup) {
+    const cacheKey = `${courseGroup.courseId || ''}_${courseGroup.majorId || ''}_${courseGroup.groupTypeId || 1}`;
+    if (cache.poodemaniTopicsByKey.has(cacheKey)) {
+      return cache.poodemaniTopicsByKey.get(cacheKey);
+    }
+
+    let topics = [];
+    const discoveredUrl = await discoverPoodemaniTopicUrl();
+    if (discoveredUrl) {
+      topics = await postKendoGrid(
+        services,
+        discoveredUrl,
+        {
+          courseID: courseGroup.courseId,
+          majorID: courseGroup.majorId,
+          courseId: courseGroup.courseId,
+          majorId: courseGroup.majorId,
+          groupTypeId: courseGroup.groupTypeId || 1
+        },
+        { pageSize: 100, maxTotal: 100 }
+      ).catch(() => []);
+    }
+
+    if (!topics.length) {
+      const raw = await postData(services, 'api/PoodemaniUnitSelection/GetPoodemans', {
+        courseId: courseGroup.courseId,
+        majorId: courseGroup.majorId
+      }).catch(() => []);
+      topics = unwrapKendoList(services, raw).items;
+    }
+
+    // Sort topics deterministically by explicit order/number/id so index 0..4 matches پودمان ۱..۵
+    const sorted = (topics || []).slice().sort((a, b) => {
+      const ordA = Number(a.priority ?? a.order ?? a.rowNumber ?? a.poodemanNumber ?? a.poodemaniCourseTopicId ?? a.id ?? 0);
+      const ordB = Number(b.priority ?? b.order ?? b.rowNumber ?? b.poodemanNumber ?? b.poodemaniCourseTopicId ?? b.id ?? 0);
+      return ordA - ordB;
+    });
+
+    cache.poodemaniTopicsByKey.set(cacheKey, sorted);
+    return sorted;
+  }
+
+  /**
+   * Poodemani Score Fetcher (uses EXACT Sida endpoint: api/TopicScore/GetCourseScoreByCourseGroupForPoodemani)
+   * Exact fields from poodemaniScoreClassController.js:
+   * - valPoodemani: null or 0 => missing, 0.01 => zero ('صفر'), otherwise score value
+   * - valMostamar: continuous score (0..5)
+   * - isGhabool == 1 => passed in earlier term (skip)
+   * - shayestegiAbsenceTypeId > 1 => absent/exempt (skip)
+   * - studentStateTypeId in [2,4,6,7,11,12,13] => inactive/non-scored (skip)
+   */
+  async function handleGetPoodemaniScores({ courseGroup, selectedPoodemans }) {
+    const services = getAngularServices();
+    const topics = await getCoursePoodemaniTopics(services, courseGroup);
+    const wantedNums = Array.isArray(selectedPoodemans) && selectedPoodemans.length ? selectedPoodemans : [1, 2, 3, 4, 5];
+
+    if (!topics.length) {
+      return { ok: true, topicsFound: 0, resultsByPoodeman: [] };
+    }
+
+    const resultsByPoodeman = [];
+
+    for (const pNum of wantedNums) {
+      const topic = topics[pNum - 1];
+      if (!topic) continue;
+
+      const topicId = Number(topic.poodemaniCourseTopicId ?? topic.id);
+      if (!topicId) continue;
+
+      const rawRows = await postKendoGrid(
+        services,
+        'api/TopicScore/GetCourseScoreByCourseGroupForPoodemani',
+        { status: false, key: Number(courseGroup.id), id: topicId },
+        { pageSize: 200, maxTotal: 1000 }
+      );
+
+      const cleanRows = [];
+      for (const r of rawRows) {
+        if (NON_SCORED_STUDENT_STATES.has(Number(r.studentStateTypeId))) continue;
+        if (Number(r.isGhabool) === 1) continue;
+        if (Number(r.shayestegiAbsenceTypeId || 1) > 1) continue;
+
+        cleanRows.push({
+          studentId: r.studentId ?? r.id,
+          studentName: `${r.firstName || r.name || r.studentFirstName || ''} ${r.lastName || r.lName || r.studentLastName || ''}`.trim() || String(r.studentId ?? r.id),
+          valPoodemani: r.valPoodemani,
+          valMostamar: r.valMostamar,
+          shayestegiScoreTypeId: r.shayestegiScoreTypeId
+        });
+      }
+
+      resultsByPoodeman.push({
+        poodemanNumber: pNum,
+        topicId,
+        topicTitle: topic.title || topic.poodemaniCourseTopicTitle || `پودمان ${pNum}`,
+        rows: cleanRows
+      });
+    }
+
+    return {
+      ok: true,
+      topicsFound: topics.length,
+      resultsByPoodeman
     };
   }
 
@@ -906,7 +1013,8 @@
       else if (action === 'DELETE_COURSE_GROUP') result = await handleDeleteCourseGroup(payload || {});
       else if (action === 'VALIDATE_AND_ASSIGN_TEACHER') result = await handleValidateAndAssignTeacher(payload || {});
       else if (action === 'GET_COURSE_GROUP_STUDENTS') result = await handleGetCourseGroupStudents(payload || {});
-      else if (action === 'GET_COURSE_GROUP_SCORES') result = await handleGetCourseGroupScores(payload || {});
+      else if (action === 'GET_NON_POODEMANI_SCORES') result = await handleGetNonPoodemaniScores(payload || {});
+      else if (action === 'GET_POODEMANI_SCORES') result = await handleGetPoodemaniScores(payload || {});
       else if (action === 'GET_STUDENT_COURSES') {
         const services = getAngularServices();
         const courses = await getStudentCurrentCourses(services, payload.studentId);
