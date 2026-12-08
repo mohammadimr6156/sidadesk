@@ -5,7 +5,7 @@
 **میز کار هوشمند، محلی و متن‌باز برای مدیریت سریع و بدون خطای سامانه سیدا (آموزش و پرورش ایران)**
 
 ![Platform](https://img.shields.io/badge/Platform-Chrome%20Extension%20MV3-0284C7?style=for-the-badge&logo=googlechrome&logoColor=white)
-[![Version](https://img.shields.io/badge/Version-v1.0-007AFF?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/Version-v1.1-007AFF?style=flat-square)](#)
 [![Language](https://img.shields.io/badge/Written%20in-JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](#)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -62,6 +62,9 @@
 ├── mock-sida.html      # شبیه‌ساز آفلاین برای تست محلی
 ├── sample-data.csv     # فایل نمونه فارسی
 ├── tests/              # تست‌های خودکار
+├── Install-SidaDesk.bat# دستیار نصب و آپدیت سریع ۲۰ ثانیه‌ای روی ویندوز
+├── build-release.ps1   # اسکریپت ساخت خودکار بسته ZIP برای GitHub Releases و Chrome Web Store
+├── PRIVACY.md          # سیاست حریم خصوصی (فارسی و انگلیسی)
 ├── README.md
 ├── CHANGELOG.md
 ├── LICENSE
@@ -70,11 +73,26 @@
 
 ---
 
-## 🚀 راهنمای نصب در گوگل کروم (Developer Mode)
+## 🚀 راهنمای نصب در گوگل کروم
+
+### روش ۱: نصب سریع با بسته آماده (پیشنهادی برای کاربران و همکاران)
+1. آخرین فایل `SidaDesk-vX.Y-Windows.zip` را از بخش **Releases** گیت‌هاب دانلود کرده و از حالت فشرده خارج (Extract) کنید.
+2. روی فایل **`Install-SidaDesk.bat`** دابل‌کلیک کنید (فایل‌ها در مسیر امن `%LOCALAPPDATA%\SidaDesk` کپی می‌شوند، مسیر در کلیپ‌بورد قرار می‌گیرد و صفحه افزونه‌های کروم خودکار باز می‌شود).
+3. در کروم گزینه **Developer mode** (بالا راست) را روشن کنید، روی **Load unpacked** بزنید، در کادر آدرس `Ctrl + V` و `Enter` بزنید و **Select Folder** را انتخاب کنید.
+4. پس از نصب می‌توانید فایل‌های داخل `Downloads` را با خیال راحت پاک کنید.
+
+### روش ۲: ساخت بسته انتشار جدید (برای توسعه‌دهنده)
+```powershell
+.\build-release.ps1
+```
+این دستور دو بسته تمیز در پوشه `release/` می‌سازد:
+- `SidaDesk-v1.1-Windows.zip` — برای آپلود در **GitHub Releases** (شامل `Install-SidaDesk.bat` و فقط دامنه `*://*.medu.ir/*`)
+- `SidaDesk-v1.1-ChromeWebStore.zip` — بسته آماده برای ارسال به **Chrome Web Store**
+
+### روش ۳: نصب مستقیم از سورس پروژه (Developer Mode)
 1. در مرورگر کروم به آدرس `chrome://extensions` بروید.
-2. از گوشه بالا سمت راست گزینه **Developer mode** (حالت برنامه‌نویس) را فعال کنید.
-3. دکمه **Load unpacked** را بزنید و پوشه پروژه (`02- SidaDesk`) را انتخاب کنید.
-4. افزونه **سیدا دسک (SidaDesk)** را در نوار ابزار پین کنید، وارد سامانه سیدا شوید و روی آیکون `SD` کلیک کنید.
+2. گزینه **Developer mode** را روشن کنید و روی **Load unpacked** کلیک کنید.
+3. پوشه پروژه (`02- SidaDesk`) را انتخاب کنید و آیکون `SD` را در نوار ابزار پین کنید.
 
 ---
 

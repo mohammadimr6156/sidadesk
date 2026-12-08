@@ -14,6 +14,7 @@ node_modules/
 *.crx
 *.pem
 *.zip
+release/
 
 # Local Sida scan blueprints & error reports (may contain school/user data)
 sida-blueprint-*.json

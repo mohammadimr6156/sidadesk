@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const GUARD_VERSION = '1.0';
+  const GUARD_VERSION = '1.1';
   if (window.__SD_SIDA_GUARD_VERSION__ === GUARD_VERSION) return;
   window.__SD_SIDA_GUARD_VERSION__ = GUARD_VERSION;
 

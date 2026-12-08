@@ -4,6 +4,14 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.1] - 2026-12-08
+### Added
+- Quick Windows installation and update helper (`Install-SidaDesk.bat`) that installs runtime files into `%LOCALAPPDATA%\SidaDesk`, copies the folder path to clipboard, and opens `chrome://extensions`.
+- Automated release packager (`build-release.ps1`) generating clean production ZIP archives (`Windows` for GitHub Releases and `ChromeWebStore` restricted strictly to `*://*.medu.ir/*`).
+- Bilingual Privacy Policy (`PRIVACY.md`) for user transparency and future Chrome Web Store review readiness.
+### Changed
+- Updated `.gitignore`, `manifest.json`, `popup.html`, `popup.js`, `unit-bridge.js`, `write-guard.js`, `VERSION`, and `README.md` to v1.1.
+
 ## [v1.0] - 2026-12-08
 ### Added
 - Initial public release of **SidaDesk (سیدا دسک)** Chrome Extension (Manifest V3) — 100% local workspace for managing the Iranian Ministry of Education Sida portal (`sida.medu.ir`).

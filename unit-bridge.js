@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.0';
+  const BRIDGE_VERSION = '1.1';
   if (window.__SD_SIDA_UNIT_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_UNIT_BRIDGE_VERSION__ = BRIDGE_VERSION;
 

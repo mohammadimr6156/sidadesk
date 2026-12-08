@@ -10,7 +10,7 @@
 
   const DEFAULT_DELAY_MS = 1500;
   const STORAGE_KEY_DELAY = 'sd_sida_delay_ms';
-  const STORAGE_KEY_BLUEPRINT = 'sd_sida_blueprint_v10';
+  const STORAGE_KEY_BLUEPRINT = 'sd_sida_blueprint_v11';
 
   const urlParams = new URLSearchParams(window.location.search);
   const isFullPageMode = urlParams.get('mode') === 'full';
@@ -84,7 +84,7 @@
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '1.0',
+      schemaVersion: '1.1',
       exportedAt: null,
       portal: {
         origin: '',
