@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Sida API Bridge (v1.4)
+ * SidaDesk — MAIN World Sida API Bridge (v1.5)
  *
  * Uses Sida's authenticated AngularJS 1.x `dataService` & `$http` to power:
  * 1. Unified school data loading (Grades, Classes, Students, All CourseGroups, Official Poodemani CourseGroups, Teachers).
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.4';
+  const BRIDGE_VERSION = '1.5';
   if (window.__SD_SIDA_UNIT_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_UNIT_BRIDGE_VERSION__ = BRIDGE_VERSION;
 
@@ -178,27 +178,78 @@
     return { items: [], total: 0 };
   }
 
-  async function postKendoGrid(services, url, extraPayload = {}, { pageSize = 500, maxTotal = 3000 } = {}) {
+  /**
+   * Read-only / safe HTTP POST preferring AngularJS `$http.post` with a hard timeout.
+   * Unlike Sida's custom `dataService.post` (which can swallow HTTP 400/500 errors and leave
+   * its promise pending forever), `$http.post(..., { timeout })` ALWAYS resolves or rejects cleanly.
+   */
+  function postHttpJson(services, url, payload, timeoutMs = 12000) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) {
+          done = true;
+          reject(new Error(`زمان پاسخ سرور برای ${url} به پایان رسید (${Math.round(timeoutMs / 1000)}s).`));
+        }
+      }, timeoutMs);
+
+      const finishOk = (val) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(val);
+      };
+      const finishErr = (err) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(new Error(extractErrorText(err)));
+      };
+
+      try {
+        if (services.$http && typeof services.$http.post === 'function') {
+          Promise.resolve(services.$http.post(url, payload || {}, { timeout: timeoutMs }))
+            .then((r) => finishOk(r && r.data !== undefined ? r.data : r))
+            .catch(finishErr);
+          return;
+        }
+        postData(services, url, payload).then(finishOk).catch(finishErr);
+      } catch (err) {
+        finishErr(err);
+      }
+    });
+  }
+
+  async function postKendoGrid(
+    services,
+    url,
+    extraPayload = {},
+    { pageSize = 500, maxTotal = 3000, maxPages = 15, timeoutMs = 15000 } = {}
+  ) {
     const allItems = [];
     let skip = 0;
     let page = 1;
     let total = Infinity;
+    let prevFirstSignature = null;
 
-    while (allItems.length < total && allItems.length < maxTotal) {
+    while (allItems.length < total && allItems.length < maxTotal && page <= maxPages) {
       const req = { take: pageSize, skip, page, pageSize, ...extraPayload };
-      let raw;
-      if (services.$http) {
-        raw = await new Promise((resolve, reject) => {
-          Promise.resolve(services.$http.post(url, req))
-            .then((r) => resolve(r && r.data !== undefined ? r.data : r))
-            .catch((e) => reject(new Error(extractErrorText(e))));
-        });
-      } else {
-        raw = await postData(services, url, req);
-      }
+      const raw = await postHttpJson(services, url, req, timeoutMs);
 
       const parsed = unwrapKendoList(services, raw);
       if (!parsed.items.length) break;
+
+      // Guard against endpoints that ignore `skip`/`page` and keep returning the exact same page forever
+      const first = parsed.items[0];
+      const firstSig =
+        first && typeof first === 'object'
+          ? `${first.id ?? ''}|${first.studentId ?? ''}|${first.courseGroupId ?? ''}|${first.poodemaniCourseTopicId ?? ''}`
+          : String(first);
+      if (skip > 0 && prevFirstSignature !== null && firstSig === prevFirstSignature) {
+        break;
+      }
+      prevFirstSignature = firstSig;
+
       allItems.push(...parsed.items);
       total = parsed.total && parsed.total > 0 ? parsed.total : allItems.length;
       if (allItems.length >= total) break;
@@ -873,19 +924,28 @@
    * and falls back to api/PoodemaniUnitSelection/GetPoodemans.
    */
   async function discoverPoodemaniTopicUrl() {
-    if (cache.poodemaniTopicUrl) return cache.poodemaniTopicUrl;
+    if (cache.poodemaniTopicUrl !== null) return cache.poodemaniTopicUrl || null;
     try {
       const url = new URL('/Sida/App/directives/popupPoodemaniCourseTopic.js', window.location.origin).href;
-      const res = await fetch(url, { cache: 'force-cache', credentials: 'same-origin' });
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      const res = await fetch(url, {
+        cache: 'force-cache',
+        credentials: 'same-origin',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (t) clearTimeout(t);
       if (res.ok) {
         const js = await res.text();
-        const m = js.match(/['"](\/?api\/[A-Za-z0-9_/\-]+)['"]/i);
-        if (m) {
-          cache.poodemaniTopicUrl = m[1];
-          return cache.poodemaniTopicUrl;
-        }
+        const transportMatch = js.match(/transport\s*:\s*\{[\s\S]*?read\s*:\s*\{[\s\S]*?url\s*:\s*['"](\/?api\/[^'"]+)['"]/i);
+        const topicMatch = js.match(/['"](\/?api\/[^'"]*(?:topic|poodeman)[^'"]*)['"]/i);
+        const anyMatch = js.match(/['"](\/?api\/[A-Za-z0-9_/\-]+)['"]/i);
+        const chosen = (transportMatch && transportMatch[1]) || (topicMatch && topicMatch[1]) || (anyMatch && anyMatch[1]) || '';
+        cache.poodemaniTopicUrl = chosen;
+        return chosen || null;
       }
     } catch (_) {}
+    cache.poodemaniTopicUrl = '';
     return null;
   }
 
@@ -908,15 +968,21 @@
           majorId: courseGroup.majorId,
           groupTypeId: courseGroup.groupTypeId || 1
         },
-        { pageSize: 100, maxTotal: 100 }
+        { pageSize: 100, maxTotal: 100, maxPages: 3, timeoutMs: 10000 }
       ).catch(() => []);
     }
 
     if (!topics.length) {
-      const raw = await postData(services, 'api/PoodemaniUnitSelection/GetPoodemans', {
-        courseId: courseGroup.courseId,
-        majorId: courseGroup.majorId
-      }).catch(() => []);
+      // Use postHttpJson ($http.post + hard 10s timeout) so Sida's dataService.post can NEVER hang on 400/500!
+      const raw = await postHttpJson(
+        services,
+        'api/PoodemaniUnitSelection/GetPoodemans',
+        {
+          courseId: courseGroup.courseId,
+          majorId: courseGroup.majorId
+        },
+        10000
+      ).catch(() => []);
       topics = unwrapKendoList(services, raw).items;
     }
 
@@ -962,7 +1028,7 @@
         services,
         'api/TopicScore/GetCourseScoreByCourseGroupForPoodemani',
         { status: false, key: Number(courseGroup.id), id: topicId },
-        { pageSize: 200, maxTotal: 1000 }
+        { pageSize: 200, maxTotal: 1000, maxPages: 6, timeoutMs: 12000 }
       );
 
       const cleanRows = [];

@@ -4,6 +4,15 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.5] - 2026-12-09
+### Fixed
+- **Eliminated Poodemani Score Audit Hangs (`unit-bridge.js`):** replaced hanging `dataService.post` calls in read-only Poodemani topic/score lookups with `$http.post(..., { timeout })` backed by a hard JS timeout race (`postHttpJson`), added `maxPages` and duplicate-page detection in `postKendoGrid`, and tightened `popupPoodemaniCourseTopic.js` URL extraction with an 8-second `AbortController` timeout.
+- **Instant Stop & Incremental Live Results (`audit-ui.js`):** both Non-Poodemani and Poodemani score auditors now render findings live after each batch, show the exact course currently being inspected, lower Poodemani concurrency (`BATCH = 2`) to avoid ASP.NET session contention, and respond instantaneously to `⏹ توقف` while preserving collected findings and enabling CSV export.
+
+### Changed
+- **Comprehensive GitHub `README.md` Rewrite:** updated `README.md` completely for the latest 6-tab unified workflow, overview table, detailed feature guide (including two-stage health audit, dual Non-Poodemani/Poodemani score auditing, and safety guards), privacy overview, and installation/update steps.
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, and `tests/test-runner.mjs` to `v1.5`.
+
 ## [v1.4] - 2026-12-09
 ### Added
 - **Separate Non-Poodemani & Poodemani Score Audit Sub-Tabs (`📊 کنترل نمرات`):**

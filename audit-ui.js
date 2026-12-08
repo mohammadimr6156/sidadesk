@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.4)
+ * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.5)
  * Powers:
  *  - Tab 5A (sc*): 📝 نمرات غیرپودمانی (exact Sida api/courseScore/GetCourseScoreByCourseGroupForScore: mostamar1/nimeh1/mostamar2/nimeh2)
  *  - Tab 5B (ps*): 🧩 نمرات پودمانی (exact Sida api/TopicScore/GetCourseScoreByCourseGroupForPoodemani: پودمان ۱ تا ۵ جداگانه)
@@ -151,6 +151,7 @@
   const scState = {
     isRunning: false,
     isStopped: false,
+    stopSignalResolve: null,
     csvRows: []
   };
 
@@ -235,12 +236,15 @@
     scState.isRunning = true;
     scState.isStopped = false;
     scState.csvRows = [];
+    const stopPromise = new Promise((resolve) => {
+      scState.stopSignalResolve = () => resolve('__STOPPED__');
+    });
 
     scEls.startBtn.disabled = true;
     scEls.stopBtn.disabled = false;
     scEls.exportCsvBtn.disabled = true;
     scEls.stateBadge.className = 'state-badge state-running';
-    scEls.stateBadge.textContent = 'در حال بررسی...';
+    scEls.stateBadge.textContent = `در حال بررسی (0 از ${targetGroups.length})...`;
     scEls.progressFill.style.width = '0%';
     scEls.statChecked.textContent = '0';
     scEls.statMissing.textContent = '0';
@@ -256,20 +260,27 @@
 
     panel.appendLog('info', `شروع بررسی نمرات غیرپودمانی برای ${targetGroups.length} درس‌گروه...`);
 
-    const BATCH = 4;
+    const BATCH = 3;
     for (let i = 0; i < targetGroups.length; i += BATCH) {
       if (scState.isStopped) break;
       const chunk = targetGroups.slice(i, i + BATCH);
+      const firstTitle = panel.formatCourseFullName(chunk[0]);
+      scEls.stateBadge.textContent = `بررسی ${checkedCount}/${targetGroups.length}: ${firstTitle.slice(0, 24)}`;
 
-      await Promise.all(
+      const batchWork = Promise.all(
         chunk.map(async (cg) => {
           if (scState.isStopped) return;
           try {
-            const res = await panel.sendUnitBridgeCommand(tab.id, 'GET_NON_POODEMANI_SCORES', {
-              courseGroup: cg,
-              wantShifts,
-              customNoContinuousKeywords
-            });
+            const res = await Promise.race([
+              panel.sendUnitBridgeCommand(
+                tab.id,
+                'GET_NON_POODEMANI_SCORES',
+                { courseGroup: cg, wantShifts, customNoContinuousKeywords },
+                18000
+              ),
+              stopPromise
+            ]);
+            if (res === '__STOPPED__' || scState.isStopped) return;
 
             const rows = res.rows || [];
             const allowed = res.allowedSlots || { mostamar1: true, nimeh1: true, mostamar2: true, nimeh2: true };
@@ -300,7 +311,6 @@
               const decimalStudents = [];
 
               for (const row of rows) {
-                // Skip excused/absent/exempt students (absence > 1 -> Sida stores 0 internally for 90/97/98!)
                 if (row.absences && Number(row.absences[slot] || 0) > 1) continue;
 
                 const rawVal = row.scores ? row.scores[slot] : undefined;
@@ -385,37 +395,47 @@
               });
             }
           } catch (err) {
-            panel.appendLog('warn', `خطا در بررسی نمرات «${panel.formatCourseWithClass(cg)}»: ${err.message}`);
+            if (!scState.isStopped) {
+              panel.appendLog('warn', `خطا در بررسی نمرات «${panel.formatCourseWithClass(cg)}»: ${err.message}`);
+            }
           } finally {
-            checkedCount++;
+            if (!scState.isStopped) checkedCount++;
           }
         })
       );
+
+      await Promise.race([batchWork, stopPromise]);
+      if (scState.isStopped) break;
 
       scEls.statChecked.textContent = String(checkedCount);
       scEls.statMissing.textContent = String(totalMissing);
       scEls.statZero.textContent = String(totalZero);
       scEls.statDecimal.textContent = String(totalDecimal);
       scEls.progressFill.style.width = `${Math.round((checkedCount / targetGroups.length) * 100)}%`;
+      if (groupedCards.length > 0) {
+        renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS);
+      }
     }
 
     scState.isRunning = false;
+    scState.stopSignalResolve = null;
     scEls.startBtn.disabled = false;
     scEls.stopBtn.disabled = true;
     scEls.exportCsvBtn.disabled = scState.csvRows.length === 0;
     scEls.stateBadge.className = scState.isStopped ? 'state-badge state-stopped' : 'state-badge state-done';
-    scEls.stateBadge.textContent = scState.isStopped ? 'متوقف شد' : 'بررسی تکمیل شد';
+    scEls.stateBadge.textContent = scState.isStopped ? `متوقف شد (${checkedCount}/${targetGroups.length})` : 'بررسی تکمیل شد';
 
     renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS);
     panel.appendLog(
       'success',
-      `پایان بررسی نمرات غیرپودمانی: ${checkedCount} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
+      `پایان بررسی نمرات غیرپودمانی: ${checkedCount} از ${targetGroups.length} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
     );
   }
 
   scEls.startBtn.addEventListener('click', runNonPoodemaniScoreAudit);
   scEls.stopBtn.addEventListener('click', () => {
     scState.isStopped = true;
+    if (scState.stopSignalResolve) scState.stopSignalResolve();
   });
   scEls.exportCsvBtn.addEventListener('click', () => {
     if (!scState.csvRows.length) return;
@@ -460,6 +480,7 @@
   const psState = {
     isRunning: false,
     isStopped: false,
+    stopSignalResolve: null,
     csvRows: []
   };
 
@@ -523,12 +544,15 @@
     psState.isRunning = true;
     psState.isStopped = false;
     psState.csvRows = [];
+    const stopPromise = new Promise((resolve) => {
+      psState.stopSignalResolve = () => resolve('__STOPPED__');
+    });
 
     psEls.startBtn.disabled = true;
     psEls.stopBtn.disabled = false;
     psEls.exportCsvBtn.disabled = true;
     psEls.stateBadge.className = 'state-badge state-running';
-    psEls.stateBadge.textContent = 'در حال بررسی...';
+    psEls.stateBadge.textContent = `در حال بررسی (0 از ${targetGroups.length})...`;
     psEls.progressFill.style.width = '0%';
     psEls.statChecked.textContent = '0';
     psEls.statMissing.textContent = '0';
@@ -547,19 +571,29 @@
       `شروع بررسی نمرات پودمانی (پودمان ${selectedPoodemans.join('، ')}) برای ${targetGroups.length} درس‌گروه پودمانی...`
     );
 
-    const BATCH = 3;
+    const BATCH = 2;
+    const bridgeTimeoutMs = Math.max(18000, selectedPoodemans.length * 10000);
+
     for (let i = 0; i < targetGroups.length; i += BATCH) {
       if (psState.isStopped) break;
       const chunk = targetGroups.slice(i, i + BATCH);
+      const firstTitle = panel.formatCourseFullName(chunk[0]);
+      psEls.stateBadge.textContent = `بررسی ${checkedCount}/${targetGroups.length}: ${firstTitle.slice(0, 24)}`;
 
-      await Promise.all(
+      const batchWork = Promise.all(
         chunk.map(async (cg) => {
           if (psState.isStopped) return;
           try {
-            const res = await panel.sendUnitBridgeCommand(tab.id, 'GET_POODEMANI_SCORES', {
-              courseGroup: cg,
-              selectedPoodemans
-            });
+            const res = await Promise.race([
+              panel.sendUnitBridgeCommand(
+                tab.id,
+                'GET_POODEMANI_SCORES',
+                { courseGroup: cg, selectedPoodemans },
+                bridgeTimeoutMs
+              ),
+              stopPromise
+            ]);
+            if (res === '__STOPPED__' || psState.isStopped) return;
 
             const perPoodeman = res.resultsByPoodeman || [];
             if (perPoodeman.length === 0) return;
@@ -587,9 +621,6 @@
                 const rawVal = row.valPoodemani;
                 const sName = row.studentName || String(row.studentId);
 
-                // Exact Sida poodemaniScoreClassController.js line 194 rules:
-                // valPoodemani == null || valPoodemani == 0 => not entered (missing)
-                // valPoodemani == 0.01 => 'صفر' (zero)
                 if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '' || Number(rawVal) === 0) {
                   if (checkMissing) missingStudents.push(sName);
                   continue;
@@ -672,37 +703,48 @@
               });
             }
           } catch (err) {
-            panel.appendLog('warn', `خطا در بررسی نمرات پودمانی «${panel.formatCourseWithClass(cg)}»: ${err.message}`);
+            if (!psState.isStopped) {
+              panel.appendLog('warn', `خطا در بررسی نمرات پودمانی «${panel.formatCourseWithClass(cg)}»: ${err.message}`);
+            }
           } finally {
-            checkedCount++;
+            if (!psState.isStopped) checkedCount++;
           }
         })
       );
+
+      await Promise.race([batchWork, stopPromise]);
+      if (psState.isStopped) break;
 
       psEls.statChecked.textContent = String(checkedCount);
       psEls.statMissing.textContent = String(totalMissing);
       psEls.statZero.textContent = String(totalZero);
       psEls.statDecimal.textContent = String(totalDecimal);
       psEls.progressFill.style.width = `${Math.round((checkedCount / targetGroups.length) * 100)}%`;
+      // Render findings live after every batch so user sees results immediately!
+      if (groupedCards.length > 0) {
+        renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, groupedCards, { poodemani: 'پودمانی' });
+      }
     }
 
     psState.isRunning = false;
+    psState.stopSignalResolve = null;
     psEls.startBtn.disabled = false;
     psEls.stopBtn.disabled = true;
     psEls.exportCsvBtn.disabled = psState.csvRows.length === 0;
     psEls.stateBadge.className = psState.isStopped ? 'state-badge state-stopped' : 'state-badge state-done';
-    psEls.stateBadge.textContent = psState.isStopped ? 'متوقف شد' : 'بررسی تکمیل شد';
+    psEls.stateBadge.textContent = psState.isStopped ? `متوقف شد (${checkedCount}/${targetGroups.length})` : 'بررسی تکمیل شد';
 
     renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, groupedCards, { poodemani: 'پودمانی' });
     panel.appendLog(
       'success',
-      `پایان بررسی نمرات پودمانی: ${checkedCount} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
+      `پایان بررسی نمرات پودمانی: ${checkedCount} از ${targetGroups.length} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
     );
   }
 
   psEls.startBtn.addEventListener('click', runPoodemaniScoreAudit);
   psEls.stopBtn.addEventListener('click', () => {
     psState.isStopped = true;
+    if (psState.stopSignalResolve) psState.stopSignalResolve();
   });
   psEls.exportCsvBtn.addEventListener('click', () => {
     if (!psState.csvRows.length) return;
