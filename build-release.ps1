@@ -23,7 +23,7 @@ $runtimeFiles = @(
     "styles.css",
     "popup.js",
     "manage-ui.js",
-    "unit-ui.js",
+    "audit-ui.js",
     "unit-bridge.js",
     "file-parser.js",
     "selectors.js",

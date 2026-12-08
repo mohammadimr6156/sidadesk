@@ -1276,6 +1276,418 @@ body.full-page-mode .mode-tabs-5 .tab-btn {
   unicode-bidi: embed;
 }
 
+/* ===================== SidaDesk v1.2 UNIFIED UX & CONTROLS ===================== */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+}
+
+.btn-dots {
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 9px;
+  font-weight: 800;
+}
+
+.unread-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.more-menu-wrap {
+  position: relative;
+}
+
+.more-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 240px;
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  padding: 6px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.more-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: background-color 0.14s;
+}
+
+.more-item:hover {
+  background: #eff6ff;
+  color: var(--primary);
+}
+
+.more-sub {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.more-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 3px 4px;
+}
+
+/* Global Single School Data Loader */
+.global-loader-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow);
+}
+
+.global-school-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-size: 11.5px;
+  flex: 1;
+  min-width: 140px;
+}
+
+/* 6 Primary Workflow Tabs */
+.mode-tabs-6 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.mode-tabs-6 .tab-btn {
+  font-size: 11px;
+  padding: 7px 4px;
+  white-space: nowrap;
+}
+
+body.full-page-mode .mode-tabs-6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+body.full-page-mode .mode-tabs-6 .tab-btn {
+  font-size: 12.5px;
+  padding: 9px 6px;
+}
+
+/* When live log is collapsed in Full-Page mode, expand workspace to 100% width! */
+body.full-page-mode .workspace-grid.log-collapsed {
+  grid-template-columns: 1fr;
+}
+
+/* Extra view back strip */
+.extra-view-banner {
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  color: #0c4a6e;
+  border-radius: 8px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* Inline Guide Box at top of each tab */
+.guide-box {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-right: 4px solid #0284c7;
+  color: #0c4a6e;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.guide-box-success {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  border-right-color: #16a34a;
+  color: #14532d;
+}
+
+.guide-box-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  border-right-color: #d97706;
+  color: #78350f;
+}
+
+/* Windows-Explorer-Style Master Checkbox Table Header */
+.check-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.check-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.master-check-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.master-check-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.header-right-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check-table-wrap .checklist-box {
+  border: none;
+  border-radius: 0;
+}
+
+.check-row.row-locked {
+  background: #f8fafc;
+  opacity: 0.85;
+}
+
+.filter-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.filter-grid-3 select {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 6px;
+  font-family: inherit;
+  font-size: 11.5px;
+  background: #ffffff;
+}
+
+.action-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.alert-danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Score Audit Pill Checkboxes */
+.audit-group-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+
+.audit-group-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 7px;
+}
+
+.audit-checks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.14s;
+}
+
+.pill-check:has(input:checked) {
+  background: #eff6ff;
+  border-color: var(--primary);
+  color: #1d4ed8;
+}
+
+.pill-check-alt:has(input:checked) {
+  background: #f5f3ff;
+  border-color: #7c3aed;
+  color: #5b21b6;
+}
+
+.result-card-ok {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.result-card-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-right: 3px solid #d97706;
+  color: #78350f;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result-card-err {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-right: 3px solid #dc2626;
+  color: #7f1d1d;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.check-row {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.check-row-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 160px;
+  cursor: pointer;
+}
+
+.check-title {
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.check-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.chip-info {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+.chip-warn {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.chip-danger {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.result-card-head {
+  font-weight: 700;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.result-card-list {
+  margin: 4px 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+
+
 
 
 

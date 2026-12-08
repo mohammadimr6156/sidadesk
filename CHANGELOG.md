@@ -4,6 +4,21 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.2] - 2026-12-09
+### Added
+- **Unified 6-Tab Workflow + 3-Dot Overflow Menu (`⋮`):** reorganized the entire workspace into 6 intuitive primary tabs (`📚 تعریف دروس`, `👨‍🏫 تخصیص معلم`, `✨ انتخاب واحد هوشمند`, `🗑️ حذف و ویرایش درس`, `📊 کنترل نمرات`, `🩺 وضعیت مدرسه`) with secondary tools (`🔍 اسکنر`, `⚡ اکسل`, `ℹ️ درباره`) neatly moved under the top-right `⋮` menu.
+- **Single Unified School Data Loader:** load all classes, students, course groups, and teachers once at the top bar and share them across all tabs.
+- **100% Safe Smart Additive-Only Unit Selection (`✨ انتخاب واحد هوشمند`):** selects classes via checklist and adds only missing class courses to each student without ever deleting existing courses or grades.
+- **Smart Read-Only Grade Auditor (`📊 کنترل نمرات`):** simultaneous Period (`مستمر اول`, `ترم اول`, `مستمر دوم`, `ترم دوم`, `پودمان‌ها`) × Error (`عدم ثبت نمره`, `نمره صفر`, `نمره اعشاری`) checkboxes, automatic separation of Poodemani and no-continuous courses (e.g., تربیت بدنی / انضباط), teacher-first grouped reporting, and CSV export.
+- **Full School Enrollment Completeness Audit (`🩺 وضعیت مدرسه`):** class-by-class check verifying every student has all defined class courses, highlighting exact missing courses with one-click jump to Smart Unit Selection and CSV export.
+- **3-Tier Course Delete Safety & Scored-Grade Guards:** Tab 1 locks courses that already have enrolled students (redirecting to Tab 4), warns explicitly before deleting teacher-assigned courses, and Tab 4 highlights scored students (`⚠️ دارای نمره`) requiring typed confirmation (`حذف`) before force-deleting a scored course group.
+- **Windows-Explorer-Style Tri-State Master Checkboxes**, standardized class naming (`[پایه] [رشته] ([کد])`), inline Persian guide boxes on every tab, and a **Collapsible Live Activity Log** (`📋 گزارش` with unread counter).
+
+### Changed
+- Replaced `unit-ui.js` with modular `manage-ui.js` (Tabs 1–4) and `audit-ui.js` (Tabs 5–6).
+- Upgraded `unit-bridge.js` to `v1.2` with live score schema discovery (`scoreClassController.js` / `poodemaniScoreClassController.js`), course-kind classification, and enrollment/score badges.
+- Updated `Install-SidaDesk.bat`, `build-release.ps1`, `manifest.json`, `write-guard.js`, `VERSION`, `README.md`, and `tests/test-runner.mjs` to `v1.2`.
+
 ## [v1.1] - 2026-12-08
 ### Added
 - Quick Windows installation and update helper (`Install-SidaDesk.bat`) that installs runtime files into `%LOCALAPPDATA%\SidaDesk`, copies the folder path to clipboard, and opens `chrome://extensions`.

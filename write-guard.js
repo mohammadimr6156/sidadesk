@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Read-Only Write-Guard & Passive API Observer (v1.1)
+ * SidaDesk — MAIN World Read-Only Write-Guard & Passive API Observer (v1.2)
  *
  * Injected into the page's MAIN world ONLY during scanning.
  * 1. When active, strictly blocks PUT / DELETE / PATCH and any mutating POST requests
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const GUARD_VERSION = '1.1';
+  const GUARD_VERSION = '1.2';
   if (window.__SD_SIDA_GUARD_VERSION__ === GUARD_VERSION) return;
   window.__SD_SIDA_GUARD_VERSION__ = GUARD_VERSION;
 
