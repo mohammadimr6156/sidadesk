@@ -1,0 +1,21 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+*.tmp
+node_modules/
+
+# Packaged extension artifacts
+*.crx
+*.pem
+*.zip
+
+# Local Sida scan blueprints & error reports (may contain school/user data)
+sida-blueprint-*.json
+sida-errors-*.csv
+

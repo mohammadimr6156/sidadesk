@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "SidaDesk — سیدا دسک",
+  "short_name": "سیدا دسک",
+  "version": "1.0",
+  "author": "Mohammadrasoul Mohammadi",
+  "homepage_url": "https://github.com/mohammadimr6156/sidadesk",
+  "description": "میز کار هوشمند و محلی مدیریت سامانه سیدا: مدیریت درس‌محور بدون حذف نمرات، تخصیص معلم، تعریف گروهی دروس کلاس، انتخاب واحد گروهی و اسکنر فقط‌خواندنی",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.medu.ir/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "باز کردن سیدا دسک (SidaDesk)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.medu.ir/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "selectors.js",
+        "scanner.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

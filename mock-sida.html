@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شبیه‌ساز سامانه سیدا — تخصیص درس به معلم (محیط تست محلی)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      padding: 24px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .topbar {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { font-size: 18px; }
+    .topbar span {
+      background: rgba(255,255,255,0.18);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      position: relative;
+    }
+    .card h2 {
+      font-size: 15px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label { font-size: 13px; font-weight: 600; }
+    select {
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #fff;
+    }
+    select:disabled { background: #f8fafc; color: #94a3b8; }
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #sida-submit-btn { background: #007aff; color: #fff; }
+    #sida-submit-btn:hover { background: #0062cc; }
+    #sida-reset-btn { background: #e2e8f0; color: #334155; }
+    #sida-error-alert {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      border-radius: 7px;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #sida-error-alert.visible { display: flex; }
+    #sida-loader {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 10px;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #1e3a8a;
+      z-index: 10;
+    }
+    #sida-loader.visible { display: flex; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: right;
+    }
+    th { background: #f8fafc; font-weight: 700; }
+    /* Confirmation Modal */
+    #sida-confirm-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    #sida-confirm-modal.visible { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      width: 340px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { color: #16a34a; margin-bottom: 8px; }
+    .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
+    #sida-confirm-ok { background: #16a34a; color: #fff; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <h1>سامانه یکپارچه دانش‌آموزی (سیدا) — شبیه‌ساز تست آفلاین</h1>
+      <span>صفحه تخصیص درس به معلم</span>
+    </header>
+
+    <section class="card">
+      <div id="sida-loader">در حال بارگذاری اطلاعات از سرور...</div>
+      <h2>فرم تخصیص درس به معلم</h2>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="sida-grade">پایه تحصیلی:</label>
+          <select id="sida-grade">
+            <option value="">-- انتخاب پایه --</option>
+            <option value="دهم">دهم</option>
+            <option value="یازدهم">یازدهم</option>
+            <option value="دوازدهم">دوازدهم</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="sida-class">کلاس:</label>
+          <select id="sida-class" disabled>
+            <option value="">-- ابتدا پایه را انتخاب کنید --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="sida-course">درس (کد و عنوان):</label>
+          <select id="sida-course" disabled>
+            <option value="">-- ابتدا کلاس را انتخاب کنید --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="sida-teacher">نام معلم:</label>
+          <select id="sida-teacher" disabled>
+            <option value="">-- ابتدا درس را انتخاب کنید --</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="sida-submit-btn" type="button">ثبت تخصیص</button>
+        <button id="sida-reset-btn" type="button">پاک کردن فرم</button>
+      </div>
+
+      <div id="sida-error-alert" role="alert">
+        <span id="sida-error-text"></span>
+        <button type="button" class="btn-close" id="sida-error-close" style="background:#fca5a5;color:#7f1d1d;padding:4px 10px;">بستن</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>لیست تخصیص‌های ثبت‌شده (<span id="saved-count">0</span> مورد)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>پایه</th>
+            <th>کلاس</th>
+            <th>درس</th>
+            <th>نام معلم</th>
+          </tr>
+        </thead>
+        <tbody id="saved-rows-body">
+          <tr id="empty-table-row">
+            <td colspan="5" style="text-align:center;color:#94a3b8;">هنوز موردی ثبت نشده است.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="sida-confirm-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>ثبت با موفقیت انجام شد</h3>
+      <p id="sida-confirm-message">تخصیص درس به معلم در سامانه ذخیره گردید.</p>
+      <button id="sida-confirm-ok" type="button">تأیید و بستن</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DATA = {
+        'دهم': {
+          classes: ['101', '102'],
+          courses: [
+            { code: '1101', title: '1101 - ریاضی ۱' },
+            { code: '1102', title: '1102 - فیزیک ۱' },
+            { code: '1103', title: '1103 - شیمی ۱' }
+          ]
+        },
+        'یازدهم': {
+          classes: ['201', '202'],
+          courses: [
+            { code: '1201', title: '1201 - حسابان ۱' },
+            { code: '1202', title: '1202 - فیزیک ۲' },
+            { code: '1203', title: '1203 - ادبیات فارسی ۲' }
+          ]
+        },
+        'دوازدهم': {
+          classes: ['301', '302'],
+          courses: [
+            { code: '1301', title: '1301 - حسابان ۲' },
+            { code: '1302', title: '1302 - شیمی ۳' }
+          ]
+        }
+      };
+
+      const TEACHERS = [
+        'علی محمدی',
+        'مریم رضایی',
+        'حسین کریمی',
+        'زهرا احمدی',
+        'مهدی موسوی'
+      ];
+
+      const gradeEl = document.getElementById('sida-grade');
+      const classEl = document.getElementById('sida-class');
+      const courseEl = document.getElementById('sida-course');
+      const teacherEl = document.getElementById('sida-teacher');
+      const submitBtn = document.getElementById('sida-submit-btn');
+      const resetBtn = document.getElementById('sida-reset-btn');
+      const loaderEl = document.getElementById('sida-loader');
+      const errorAlert = document.getElementById('sida-error-alert');
+      const errorText = document.getElementById('sida-error-text');
+      const errorClose = document.getElementById('sida-error-close');
+      const confirmModal = document.getElementById('sida-confirm-modal');
+      const confirmMsg = document.getElementById('sida-confirm-message');
+      const confirmOk = document.getElementById('sida-confirm-ok');
+      const savedBody = document.getElementById('saved-rows-body');
+      const savedCount = document.getElementById('saved-count');
+
+      const savedKeys = new Set();
+      let rowCounter = 0;
+
+      function setLoading(isLoading) {
+        loaderEl.classList.toggle('visible', isLoading);
+      }
+
+      function hideError() {
+        errorAlert.classList.remove('visible');
+        errorText.textContent = '';
+      }
+
+      function showError(msg) {
+        errorText.textContent = msg;
+        errorAlert.classList.add('visible');
+      }
+
+      function resetSelect(el, placeholder) {
+        el.innerHTML = `<option value="">${placeholder}</option>`;
+        el.disabled = true;
+      }
+
+      gradeEl.addEventListener('change', () => {
+        hideError();
+        resetSelect(classEl, '-- انتخاب کلاس --');
+        resetSelect(courseEl, '-- ابتدا کلاس را انتخاب کنید --');
+        resetSelect(teacherEl, '-- ابتدا درس را انتخاب کنید --');
+
+        const grade = gradeEl.value;
+        if (!grade || !DATA[grade]) return;
+
+        setLoading(true);
+        setTimeout(() => {
+          DATA[grade].classes.forEach((cls) => {
+            const opt = document.createElement('option');
+            opt.value = cls;
+            opt.textContent = `کلاس ${cls}`;
+            classEl.appendChild(opt);
+          });
+          classEl.disabled = false;
+          setLoading(false);
+        }, 250);
+      });
+
+      classEl.addEventListener('change', () => {
+        hideError();
+        resetSelect(courseEl, '-- انتخاب درس --');
+        resetSelect(teacherEl, '-- ابتدا درس را انتخاب کنید --');
+
+        const grade = gradeEl.value;
+        if (!classEl.value || !DATA[grade]) return;
+
+        setLoading(true);
+        setTimeout(() => {
+          DATA[grade].courses.forEach((c) => {
+            const opt = document.createElement('option');
+            opt.value = c.code;
+            opt.textContent = c.title;
+            courseEl.appendChild(opt);
+          });
+          courseEl.disabled = false;
+          setLoading(false);
+        }, 250);
+      });
+
+      courseEl.addEventListener('change', () => {
+        hideError();
+        resetSelect(teacherEl, '-- انتخاب معلم --');
+        if (!courseEl.value) return;
+
+        setLoading(true);
+        setTimeout(() => {
+          TEACHERS.forEach((t) => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            teacherEl.appendChild(opt);
+          });
+          teacherEl.disabled = false;
+          setLoading(false);
+        }, 200);
+      });
+
+      submitBtn.addEventListener('click', () => {
+        hideError();
+        const grade = gradeEl.value;
+        const cls = classEl.value;
+        const course = courseEl.value;
+        const courseLabel = courseEl.options[courseEl.selectedIndex]?.textContent || course;
+        const teacher = teacherEl.value;
+
+        if (!grade || !cls || !course || !teacher) {
+          showError('لطفاً تمام فیلدهای پایه، کلاس، درس و معلم را تکمیل کنید.');
+          return;
+        }
+
+        const key = `${grade}|${cls}|${course}`;
+        if (savedKeys.has(key)) {
+          showError(`درس «${courseLabel}» برای کلاس ${cls} پایه ${grade} قبلاً ثبت شده است (تکراری).`);
+          return;
+        }
+
+        setLoading(true);
+        setTimeout(() => {
+          savedKeys.add(key);
+          rowCounter++;
+          const emptyRow = document.getElementById('empty-table-row');
+          if (emptyRow) emptyRow.remove();
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${rowCounter}</td>
+            <td>${grade}</td>
+            <td>کلاس ${cls}</td>
+            <td>${courseLabel}</td>
+            <td>${teacher}</td>
+          `;
+          savedBody.appendChild(tr);
+          savedCount.textContent = String(rowCounter);
+
+          setLoading(false);
+          confirmMsg.textContent = `درس «${courseLabel}» برای کلاس ${cls} با دبیر «${teacher}» با موفقیت ثبت شد.`;
+          confirmModal.classList.add('visible');
+        }, 220);
+      });
+
+      confirmOk.addEventListener('click', () => {
+        confirmModal.classList.remove('visible');
+        gradeEl.value = '';
+        resetSelect(classEl, '-- ابتدا پایه را انتخاب کنید --');
+        resetSelect(courseEl, '-- ابتدا کلاس را انتخاب کنید --');
+        resetSelect(teacherEl, '-- ابتدا درس را انتخاب کنید --');
+      });
+
+      errorClose.addEventListener('click', hideError);
+
+      resetBtn.addEventListener('click', () => {
+        hideError();
+        gradeEl.value = '';
+        resetSelect(classEl, '-- ابتدا پایه را انتخاب کنید --');
+        resetSelect(courseEl, '-- ابتدا کلاس را انتخاب کنید --');
+        resetSelect(teacherEl, '-- ابتدا درس را انتخاب کنید --');
+      });
+    })();
+  </script>
+</body>
+</html>
