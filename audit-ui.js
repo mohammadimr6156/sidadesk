@@ -1,9 +1,9 @@
 /**
- * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.5)
+ * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.7)
  * Powers:
- *  - Tab 5A (sc*): 📝 نمرات غیرپودمانی (exact Sida api/courseScore/GetCourseScoreByCourseGroupForScore: mostamar1/nimeh1/mostamar2/nimeh2)
- *  - Tab 5B (ps*): 🧩 نمرات پودمانی (exact Sida api/TopicScore/GetCourseScoreByCourseGroupForPoodemani: پودمان ۱ تا ۵ جداگانه)
- *  - Tab 6  (hl*): 🩺 وضعیت مدرسه (unassigned courses + two-stage student enrollment cross-verification + CSV)
+ *  - Tab 5A (sc*): نمرات غیرپودمانی (exact Sida api/courseScore/GetCourseScoreByCourseGroupForScore: mostamar1/nimeh1/mostamar2/nimeh2)
+ *  - Tab 5B (ps*): نمرات پودمانی (exact Sida api/TopicScore/GetCourseScoreByCourseGroupForPoodemani: پودمان ۱ تا ۵ جداگانه)
+ *  - Tab 6  (hl*): وضعیت مدرسه (unassigned courses + two-stage student enrollment cross-verification + CSV)
  */
 (function () {
   'use strict';
@@ -58,7 +58,7 @@
     if (groupedCards.length === 0) {
       const okBox = document.createElement('div');
       okBox.className = 'result-card result-card-ok';
-      okBox.textContent = '✅ عالی! هیچ خطایی در نمرات مطابق فیلترهای انتخاب‌شده پیدا نشد.';
+      okBox.innerHTML = `<div class="result-card-head">${panel.svgIcon('check')} <span>عالی! هیچ خطایی در نمرات مطابق فیلترهای انتخاب‌شده پیدا نشد.</span></div>`;
       containerEl.appendChild(okBox);
       badgeEl.textContent = '0 مورد';
       return;
@@ -79,7 +79,7 @@
       const header = document.createElement('div');
       header.className = 'result-card-head';
       const badgeTxt = kindLabelMap[card.courseKind] || card.courseKind || '';
-      header.innerHTML = `<strong>👨‍🏫 ${escapeHtml(card.teacherName)}</strong> — ${escapeHtml(card.courseWithClass)}${badgeTxt ? ` <span class="chip">${escapeHtml(badgeTxt)}</span>` : ''}`;
+      header.innerHTML = `${panel.svgIcon('user')} <strong>${escapeHtml(card.teacherName)}</strong> — ${escapeHtml(card.courseWithClass)}${badgeTxt ? ` <span class="chip">${escapeHtml(badgeTxt)}</span>` : ''}`;
       box.appendChild(header);
 
       const list = document.createElement('ul');
@@ -98,7 +98,7 @@
   }
 
   /* =========================================================================
-   * TAB 5 SUB-TAB SWITCHER (📝 غیرپودمانی ↔ 🧩 پودمانی)
+   * TAB 5 SUB-TAB SWITCHER (غیرپودمانی <-> پودمانی)
    * ========================================================================= */
 
   const subTabNonPoodBtn = document.getElementById('subTabScoreNonPoodBtn');
@@ -122,7 +122,7 @@
   }
 
   /* =========================================================================
-   * TAB 5A: 📝 نمرات غیرپودمانی (sc*)
+   * TAB 5A: نمرات غیرپودمانی (sc*)
    * ========================================================================= */
 
   const scEls = {
@@ -450,7 +450,7 @@
   });
 
   /* =========================================================================
-   * TAB 5B: 🧩 نمرات پودمانی (ps*) — پودمان ۱ تا ۵ مجزا
+   * TAB 5B: نمرات پودمانی (ps*) — پودمان ۱ تا ۵ مجزا
    * ========================================================================= */
 
   const psEls = {
@@ -487,14 +487,14 @@
   function refreshPoodemaniSummary() {
     const poodGroups = store.allCourseGroups.filter((g) => g.__isPoodemani);
     if (!store.loaded) {
-      psEls.detectedInfo.textContent = 'ابتدا اطلاعات مدرسه را از بالا بارگذاری کنید تا دروس پودمانی شناسایی شوند.';
+      psEls.detectedInfo.textContent = 'ابتدا روی «همگام‌سازی» بزنید تا دروس پودمانی شناسایی شوند.';
       psEls.startBtn.disabled = true;
       return;
     }
     psEls.detectedInfo.textContent =
       poodGroups.length > 0
-        ? `✅ تعداد ${poodGroups.length} درس‌گروه پودمانی به‌طور رسمی از سیدا شناسایی شد.`
-        : '⚠️ هیچ درس‌گروه پودمانی برای این مدرسه یافت نشد.';
+        ? `تعداد ${poodGroups.length} درس‌گروه پودمانی به‌طور رسمی از سیدا شناسایی شد.`
+        : 'هیچ درس‌گروه پودمانی برای این مدرسه یافت نشد.';
     psEls.startBtn.disabled = poodGroups.length === 0 || psState.isRunning;
   }
 
@@ -759,7 +759,7 @@
   });
 
   /* =========================================================================
-   * TAB 6: 🩺 وضعیت مدرسه (hl*) — TWO-STAGE ENROLLMENT AUDIT
+   * TAB 6: وضعیت مدرسه (hl*) — TWO-STAGE ENROLLMENT AUDIT
    * ========================================================================= */
 
   const hlEls = {
@@ -800,14 +800,14 @@
 
     hlEls.noTeacherList.innerHTML = '';
     if (!store.loaded) {
-      hlEls.noTeacherList.innerHTML = '<div class="helper-note" style="text-align:center;padding:12px;">ابتدا اطلاعات مدرسه را بارگذاری کنید.</div>';
+      hlEls.noTeacherList.innerHTML = '<div class="empty-list">ابتدا روی «همگام‌سازی» بزنید.</div>';
       return;
     }
 
     if (hlState.noTeacherGroups.length === 0) {
       const okBox = document.createElement('div');
       okBox.className = 'result-card result-card-ok';
-      okBox.textContent = '✅ عالی! تمام دروس تعریف‌شده مدرسه دارای دبیر هستند.';
+      okBox.innerHTML = `<div class="result-card-head">${panel.svgIcon('check')} <span>عالی! تمام دروس تعریف‌شده مدرسه دارای دبیر هستند.</span></div>`;
       hlEls.noTeacherList.appendChild(okBox);
       return;
     }
@@ -816,7 +816,7 @@
     for (const cg of hlState.noTeacherGroups) {
       const row = document.createElement('div');
       row.className = 'check-row';
-      row.innerHTML = `<span class="check-title">⚠️ ${escapeHtml(panel.formatCourseWithClass(cg))}</span><span class="chip chip-danger">بدون دبیر</span>`;
+      row.innerHTML = `<span class="check-title">${panel.svgIcon('warn')} ${escapeHtml(panel.formatCourseWithClass(cg))}</span><span class="chip chip-danger">بدون دبیر</span>`;
       frag.appendChild(row);
     }
     hlEls.noTeacherList.appendChild(frag);
@@ -864,9 +864,10 @@
       if (plan.groups.length === 0) {
         classCards.push({
           type: 'warn',
+          icon: 'warn',
           clsName,
           hasTrulyMissing: false,
-          summary: `⚠️ ${clsName}: هیچ درسی برای این کلاس تعریف نشده است (${plan.students.length} دانش‌آموز).`,
+          summary: `${clsName}: هیچ درسی برای این کلاس تعریف نشده است (${plan.students.length} دانش‌آموز).`,
           missingList: []
         });
         continue;
@@ -875,9 +876,10 @@
       if (plan.students.length === 0) {
         classCards.push({
           type: 'ok',
+          icon: 'info',
           clsName,
           hasTrulyMissing: false,
-          summary: `ℹ️ ${clsName}: دانش‌آموزی ثبت نشده (${plan.groups.length} درس تعریف‌شده).`,
+          summary: `${clsName}: دانش‌آموزی ثبت نشده (${plan.groups.length} درس تعریف‌شده).`,
           missingList: []
         });
         continue;
@@ -1000,12 +1002,12 @@
         }
 
         if (trulyMissingCourses.length > 0) {
-          missingList.push(`❌ ${sName}: ${trulyMissingCourses.join('، ')} را ندارد`);
+          missingList.push(`[ندارد] ${sName}: ${trulyMissingCourses.join('، ')} را ندارد`);
         }
         if (wrongGroupCourses.length > 0) {
           const grpTxt = Array.from(otherGroupCodes).join('، ');
           missingList.push(
-            `🔄 ${sName}: ${wrongGroupCourses.length} درس را دارد ولی در گروه/کلاس دیگر (کد گروه: ${grpTxt}) ثبت شده است — ${wrongGroupCourses.slice(0, 5).join('، ')}${wrongGroupCourses.length > 5 ? ' و...' : ''}`
+            `[گروه دیگر] ${sName}: ${wrongGroupCourses.length} درس را دارد ولی در گروه/کلاس دیگر (کد گروه: ${grpTxt}) ثبت شده است — ${wrongGroupCourses.slice(0, 5).join('، ')}${wrongGroupCourses.length > 5 ? ' و...' : ''}`
           );
         }
       }
@@ -1013,17 +1015,19 @@
       if (missingList.length === 0) {
         classCards.push({
           type: 'ok',
+          icon: 'check',
           clsName,
           hasTrulyMissing: false,
-          summary: `✅ ${clsName}: کامل (${plan.students.length} دانش‌آموز × ${plan.groups.length} درس)`,
+          summary: `${clsName}: کامل (${plan.students.length} دانش‌آموز × ${plan.groups.length} درس)`,
           missingList: []
         });
       } else {
         classCards.push({
           type: 'warn',
+          icon: 'warn',
           clsName,
           hasTrulyMissing: classHasTrulyMissing,
-          summary: `⚠️ ${clsName}: ${missingList.length} مورد مغایرت در ${plan.students.length} دانش‌آموز`,
+          summary: `${clsName}: ${missingList.length} مورد مغایرت در ${plan.students.length} دانش‌آموز`,
           missingList
         });
       }
@@ -1042,7 +1046,7 @@
 
       const head = document.createElement('div');
       head.className = 'result-card-head';
-      head.textContent = card.summary;
+      head.innerHTML = `${panel.svgIcon(card.icon || (card.type === 'ok' ? 'check' : 'warn'))} <span>${escapeHtml(card.summary)}</span>`;
       box.appendChild(head);
 
       if (card.missingList.length > 0) {
@@ -1065,7 +1069,7 @@
           fixBtn.type = 'button';
           fixBtn.className = 'btn btn-xs btn-primary';
           fixBtn.style.marginTop = '6px';
-          fixBtn.textContent = '✨ تکمیل با انتخاب واحد هوشمند';
+          fixBtn.innerHTML = `${panel.svgIcon('spark')} <span>تکمیل با انتخاب واحد هوشمند</span>`;
           fixBtn.addEventListener('click', () => panel.switchMainTab('smartUnit'));
           box.appendChild(fixBtn);
         }
@@ -1082,7 +1086,7 @@
     hlEls.stateBadge.className = hlState.isStopped ? 'state-badge state-stopped' : 'state-badge state-done';
     hlEls.stateBadge.textContent = hlState.isStopped ? 'متوقف شد' : 'بررسی تکمیل شد';
     hlEls.mismatchCountBadge.textContent =
-      totalMissingEntries === 0 ? '✅ همه کلاس‌ها کامل' : `${totalMissingEntries} مورد مغایرت`;
+      totalMissingEntries === 0 ? 'همه کلاس‌ها کامل' : `${totalMissingEntries} مورد مغایرت`;
 
     panel.appendLog(
       totalMissingEntries > 0 ? 'warn' : 'success',

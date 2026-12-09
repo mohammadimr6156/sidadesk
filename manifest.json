@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "name": "SidaDesk — سیدا دسک",
   "short_name": "سیدا دسک",
-  "version": "1.5",
+  "version": "1.7",
   "author": "Mohammadrasoul Mohammadi",
   "homepage_url": "https://github.com/mohammadimr6156/sidadesk",
-  "description": "میز کار هوشمند و محلی مدیریت سامانه سیدا: تعریف گروهی دروس کلاس، تخصیص معلم، انتخاب واحد هوشمند بدون پریدن نمرات، حذف امن درس، بازرسی هوشمند نمرات و چکاپ وضعیت مدرسه",
+  "description": "میز کار یکپارچه و ۱۰۰٪ محلی سامانه سیدا برای مدیران، معاونان و دبیران: تعریف دروس، تخصیص معلم، انتخاب واحد هوشمند، حذف امن، کنترل نمرات و پنل ثبت سریع نمرات دبیر",
   "permissions": [
     "sidePanel",
     "activeTab",

@@ -1,10 +1,10 @@
 /**
- * SidaDesk — Management & Smart Unit Selection Controller (v1.5)
- * Powers the 4 primary action tabs:
- *  - Tab 1 (cs*): 📚 تعریف دروس کلاس (3-tier delete safety + Tri-State Master Checkbox)
- *  - Tab 2 (tc*): 👨‍🏫 تخصیص معلم (default: teacher's + unassigned; toggle all for transfer)
- *  - Tab 3 (su*): ✨ انتخاب واحد هوشمند (100% safe additive-only — NEVER deletes courses/grades)
- *  - Tab 4 (cc*): 🗑️ حذف و ویرایش درس (all courses + grade/major/class/search + scored warning + force-delete)
+ * SidaDesk — Management & Smart Unit Selection Controller (v1.7)
+ * Powers the 4 primary Manager action tabs (controlled by the unified top Dry-Run switch):
+ *  - Tab 1 (cs*): تعریف دروس کلاس (3-tier delete safety + Tri-State Master Checkbox)
+ *  - Tab 2 (tc*): تخصیص معلم (default: teacher's + unassigned; toggle all for transfer)
+ *  - Tab 3 (su*): انتخاب واحد هوشمند (100% safe additive-only — NEVER deletes courses/grades)
+ *  - Tab 4 (cc*): حذف و ویرایش درس (all courses + grade/major/class/search + scored warning + force-delete)
  */
 (function () {
   'use strict';
@@ -65,7 +65,7 @@
   }
 
   /* =========================================================================
-   * TAB 1: 📚 تعریف دروس کلاس (cs*)
+   * TAB 1: تعریف دروس کلاس (cs*)
    * ========================================================================= */
 
   const csEls = {
@@ -80,8 +80,8 @@
     countBadge: document.getElementById('csCountBadge'),
     resetBtn: document.getElementById('csResetBtn'),
     checklist: document.getElementById('csCourseChecklist'),
-    dryRunCheck: document.getElementById('csDryRunCheck'),
     applyBtn: document.getElementById('csApplyBtn'),
+    applyBtnText: document.getElementById('csApplyBtnText'),
     cancelBtn: document.getElementById('csCancelBtn')
   };
 
@@ -237,16 +237,14 @@
         if (enroll.enrolledCount > 0) {
           const eChip = document.createElement('span');
           eChip.className = enroll.hasScores ? 'chip chip-danger' : 'chip chip-warn';
-          eChip.textContent = enroll.hasScores
-            ? `🔒 ${enroll.enrolledCount} دانش‌آموز (دارای نمره)`
-            : `🔒 ${enroll.enrolledCount} دانش‌آموز`;
+          eChip.innerHTML = `${panel.svgIcon('lock')} ${enroll.enrolledCount} دانش‌آموز${enroll.hasScores ? ' (دارای نمره)' : ''}`;
           badges.appendChild(eChip);
 
           const jumpBtn = document.createElement('button');
           jumpBtn.type = 'button';
           jumpBtn.className = 'btn btn-xs btn-ghost';
           jumpBtn.textContent = 'مدیریت در تب ۴';
-          jumpBtn.title = 'برای حذف درسی که دانش‌آموز دارد از تب «حذف و ویرایش درس» اقدام کنید';
+          jumpBtn.title = 'برای حذف درسی که دانش‌آموز دارد از تب «حذف و ویرایش» اقدام کنید';
           jumpBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -285,7 +283,7 @@
     csState.selectedClass = cls;
     csState.isBusy = true;
     csEls.workspace.classList.remove('hidden');
-    csEls.classMeta.textContent = `⏳ در حال دریافت دروس مصوب ${panel.formatClassFullName(cls)} از سیدا...`;
+    csEls.classMeta.textContent = `در حال دریافت دروس مصوب ${panel.formatClassFullName(cls)} از سیدا...`;
     csEls.checklist.innerHTML = '<div class="helper-note" style="text-align:center;padding:16px;">در حال بارگذاری دروس کلاس...</div>';
     csEls.groupCodeInput.value = cls.classRoomCode || cls.code || '';
 
@@ -334,7 +332,7 @@
 
       panel.appendLog('info', `دروس مصوب کلاس «${panel.formatClassFullName(cls)}» بارگذاری شد (${csState.originalDefinedIds.size}/${csState.courses.length} تعریف‌شده).`);
     } catch (err) {
-      csEls.classMeta.textContent = `❌ خطا در دریافت دروس کلاس: ${err.message}`;
+      csEls.classMeta.textContent = `خطا در دریافت دروس کلاس: ${err.message}`;
       panel.appendLog('error', `خطا در بارگذاری دروس کلاس: ${err.message}`);
     } finally {
       csState.isBusy = false;
@@ -350,7 +348,7 @@
     );
     if (toAddIds.length === 0 && toDelIds.length === 0) return;
 
-    const dryRun = Boolean(csEls.dryRunCheck.checked);
+    const dryRun = panel.isDryRun();
 
     if (!dryRun) {
       // Tier-2 check: warn explicitly if any course being deleted already has a teacher assigned
@@ -361,7 +359,7 @@
       if (delWithTeachers.length > 0) {
         const names = delWithTeachers.map((cg) => `${panel.formatCourseFullName(cg)} (دبیر: ${panel.cgTeacherDisplay(cg)})`).join('\n• ');
         const ok = window.confirm(
-          `⚠️ هشدار مهم!\n\nدرس‌های زیر قبلاً دبیر دارند (ولی هنوز دانش‌آموزی انتخاب واحد نکرده است):\n• ${names}\n\nآیا مطمئن هستید که می‌خواهید این درس‌ها حذف شوند؟`
+          `هشدار مهم!\n\nدرس‌های زیر قبلاً دبیر دارند (ولی هنوز دانش‌آموزی انتخاب واحد نکرده است):\n• ${names}\n\nآیا مطمئن هستید که می‌خواهید این درس‌ها حذف شوند؟`
         );
         if (!ok) return;
       } else if (toDelIds.length > 0) {
@@ -459,7 +457,7 @@
   csEls.applyBtn.addEventListener('click', applyCsChanges);
 
   /* =========================================================================
-   * TAB 2: 👨‍🏫 تخصیص معلم (tc*)
+   * TAB 2: تخصیص معلم (tc*)
    * ========================================================================= */
 
   const tcEls = {
@@ -475,8 +473,8 @@
     assignedCountBadge: document.getElementById('tcAssignedCountBadge'),
     resetBtn: document.getElementById('tcResetBtn'),
     checklist: document.getElementById('tcCourseChecklist'),
-    dryRunCheck: document.getElementById('tcDryRunCheck'),
     applyBtn: document.getElementById('tcApplyBtn'),
+    applyBtnText: document.getElementById('tcApplyBtnText'),
     cancelBtn: document.getElementById('tcCancelBtn')
   };
 
@@ -689,13 +687,13 @@
     const toUnassign = [...tcState.originalIds].filter((id) => !tcState.selectedIds.has(id));
     if (toAssign.length === 0 && toUnassign.length === 0) return;
 
-    const dryRun = Boolean(tcEls.dryRunCheck.checked);
+    const dryRun = panel.isDryRun();
     const transfers = toAssign
       .map((id) => store.allCourseGroups.find((g) => Number(g.id) === id))
       .filter((cg) => cg && panel.cgHasTeacher(cg));
 
     if (!dryRun) {
-      const transferNote = transfers.length > 0 ? `\n⚠️ توجه: ${transfers.length} درس از دبیر فعلی‌شان به این دبیر منتقل می‌شود.` : '';
+      const transferNote = transfers.length > 0 ? `\nتوجه: ${transfers.length} درس از دبیر فعلی‌شان به این دبیر منتقل می‌شود.` : '';
       const ok = window.confirm(
         `ثبت تغییرات واقعی برای دبیر «${panel.teacherName(tcState.selectedTeacher)}»:\n• تخصیص/انتقال: ${toAssign.length} درس\n• سلب دبیر (بدون حذف درس): ${toUnassign.length} درس${transferNote}\n\nادامه می‌دهید؟`
       );
@@ -788,7 +786,7 @@
   tcEls.applyBtn.addEventListener('click', applyTcChanges);
 
   /* =========================================================================
-   * TAB 3: ✨ انتخاب واحد هوشمند (su*) — 100% ADDITIVE-ONLY
+   * TAB 3: انتخاب واحد هوشمند (su*) — 100% ADDITIVE-ONLY
    * ========================================================================= */
 
   const suEls = {
@@ -798,9 +796,9 @@
     masterCheck: document.getElementById('suMasterCheck'),
     selectedClassesBadge: document.getElementById('suSelectedClassesBadge'),
     checklist: document.getElementById('suClassChecklist'),
-    dryRunCheck: document.getElementById('suDryRunCheck'),
     delayInput: document.getElementById('suDelayInput'),
     startBtn: document.getElementById('suStartBtn'),
+    startBtnText: document.getElementById('suStartBtnText'),
     pauseBtn: document.getElementById('suPauseBtn'),
     stopBtn: document.getElementById('suStopBtn'),
     progressPercent: document.getElementById('suProgressPercent'),
@@ -853,7 +851,7 @@
     suEls.startBtn.disabled = suState.isRunning || suState.selectedClassIds.size === 0;
     suEls.pauseBtn.disabled = !suState.isRunning;
     suEls.stopBtn.disabled = !suState.isRunning;
-    suEls.pauseBtn.textContent = suState.isPaused ? '▶ ادامه' : '⏸ توقف موقت';
+    suEls.pauseBtn.textContent = suState.isPaused ? 'ادامه' : 'توقف موقت';
     suEls.exportErrorsBtn.disabled = suState.errorRows.length === 0;
   }
 
@@ -862,7 +860,7 @@
     suEls.checklist.innerHTML = '';
 
     if (!store.loaded) {
-      suEls.checklist.innerHTML = '<div class="helper-note" style="text-align:center;padding:14px;">ابتدا روی «بارگذاری اطلاعات مدرسه از سیدا» کلیک کنید.</div>';
+      suEls.checklist.innerHTML = '<div class="empty-list">ابتدا روی «همگام‌سازی» بزنید.</div>';
       updateSuControls();
       return;
     }
@@ -947,10 +945,10 @@
       return;
     }
 
-    const dryRun = Boolean(suEls.dryRunCheck.checked);
+    const dryRun = panel.isDryRun();
     if (!dryRun) {
       const ok = window.confirm(
-        `✨ شروع انتخاب واحد هوشمند واقعی\n\n• تعداد کلاس‌ها: ${selectedClasses.length}\n• تعداد دانش‌آموزان: ${queue.length}\n\n✅ این عملیات ۱۰۰٪ افزایشی است و هیچ درس یا نمره‌ای از دانش‌آموزان حذف نمی‌شود.\nادامه می‌دهید؟`
+        `شروع انتخاب واحد هوشمند واقعی\n\n• تعداد کلاس‌ها: ${selectedClasses.length}\n• تعداد دانش‌آموزان: ${queue.length}\n\nاین عملیات ۱۰۰٪ افزایشی است و هیچ درس یا نمره‌ای از دانش‌آموزان حذف نمی‌شود.\nادامه می‌دهید؟`
       );
       if (!ok) return;
     }
@@ -1078,7 +1076,7 @@
   });
 
   /* =========================================================================
-   * TAB 4: 🗑️ حذف و ویرایش یک درس (cc*)
+   * TAB 4: حذف و ویرایش یک درس (cc*)
    * ========================================================================= */
 
   const ccEls = {
@@ -1098,13 +1096,14 @@
     enrolledStats: document.getElementById('ccEnrolledStats'),
     resetOriginalBtn: document.getElementById('ccResetOriginalBtn'),
     studentChecklist: document.getElementById('ccStudentChecklist'),
-    dryRunCheck: document.getElementById('ccDryRunCheck'),
     delayInput: document.getElementById('ccDelayInput'),
     applyBtn: document.getElementById('ccApplyBtn'),
+    applyBtnText: document.getElementById('ccApplyBtnText'),
     pauseBtn: document.getElementById('ccPauseBtn'),
     stopBtn: document.getElementById('ccStopBtn'),
     progressFill: document.getElementById('ccProgressFill'),
-    forceDeleteGroupBtn: document.getElementById('ccForceDeleteGroupBtn')
+    forceDeleteGroupBtn: document.getElementById('ccForceDeleteGroupBtn'),
+    forceDeleteBtnText: document.getElementById('ccForceDeleteBtnText')
   };
 
   const ccState = {
@@ -1288,7 +1287,7 @@
 
     ccEls.pauseBtn.disabled = !ccState.isRunning;
     ccEls.stopBtn.disabled = !ccState.isRunning;
-    ccEls.pauseBtn.textContent = ccState.isPaused ? '▶ ادامه' : '⏸ توقف موقت';
+    ccEls.pauseBtn.textContent = ccState.isPaused ? 'ادامه' : 'توقف موقت';
     ccEls.forceDeleteGroupBtn.disabled = ccState.isRunning || !ccState.selectedCourseGroup;
 
     const visibleIds = getCcCandidateStudents().map((s) => String(s.studentId));
@@ -1347,7 +1346,7 @@
       if (hasScore) {
         const scChip = document.createElement('span');
         scChip.className = 'chip chip-danger';
-        scChip.textContent = '⚠️ دارای نمره';
+        scChip.innerHTML = `${panel.svgIcon('warn')} دارای نمره`;
         badges.appendChild(scChip);
       }
 
@@ -1378,7 +1377,7 @@
     ccState.selectedClass = panel.findClassForCourseGroup(cg);
     ccEls.detailsBox.classList.remove('hidden');
     ccEls.scoredWarningBanner.classList.add('hidden');
-    ccEls.courseMeta.textContent = `⏳ در حال دریافت لیست دانش‌آموزان «${panel.formatCourseWithClass(cg)}»...`;
+    ccEls.courseMeta.textContent = `در حال دریافت لیست دانش‌آموزان «${panel.formatCourseWithClass(cg)}»...`;
     ccEls.studentChecklist.innerHTML = '<div class="helper-note" style="text-align:center;padding:14px;">در حال بارگذاری...</div>';
 
     try {
@@ -1401,7 +1400,7 @@
 
       if (ccState.scoredStudentIds.size > 0) {
         ccEls.scoredWarningBanner.textContent =
-          `⚠️ هشدار مهم: برای ${ccState.scoredStudentIds.size} دانش‌آموز در این درس نمره ثبت شده است! حذف این درس برای آن‌ها باعث پاک شدن نمرات ثبت‌شده خواهد شد.`;
+          `هشدار مهم: برای ${ccState.scoredStudentIds.size} دانش‌آموز در این درس نمره ثبت شده است! حذف این درس برای آن‌ها باعث پاک شدن نمرات ثبت‌شده خواهد شد.`;
         ccEls.scoredWarningBanner.classList.remove('hidden');
       } else {
         ccEls.scoredWarningBanner.classList.add('hidden');
@@ -1409,7 +1408,7 @@
 
       renderCcStudentChecklist();
     } catch (err) {
-      ccEls.courseMeta.textContent = `❌ خطا در دریافت دانش‌آموزان درس: ${err.message}`;
+      ccEls.courseMeta.textContent = `خطا در دریافت دانش‌آموزان درس: ${err.message}`;
       panel.appendLog('error', `خطا در دریافت دانش‌آموزان درس‌گروه: ${err.message}`);
     }
   }
@@ -1421,13 +1420,13 @@
     const toRemoveIds = [...ccState.originalEnrolledIds].filter((sid) => !ccState.selectedStudentIds.has(sid));
     if (toAddIds.length === 0 && toRemoveIds.length === 0) return;
 
-    const dryRun = Boolean(ccEls.dryRunCheck.checked);
+    const dryRun = panel.isDryRun();
     const removingScoredCount = toRemoveIds.filter((sid) => ccState.scoredStudentIds.has(sid)).length;
 
     if (!dryRun) {
       if (removingScoredCount > 0) {
         const ok = window.confirm(
-          `🚨 هشدار جدی حذف نمره!\n\n${removingScoredCount} نفر از دانش‌آموزانی که تیک‌شان را برداشته‌اید در این درس نمره ثبت‌شده دارند.\nحذف درس باعث پاک شدن نمره آن‌ها می‌شود.\n\nآیا مطمئن هستید؟`
+          `هشدار جدی حذف نمره!\n\n${removingScoredCount} نفر از دانش‌آموزانی که تیک‌شان را برداشته‌اید در این درس نمره ثبت‌شده دارند.\nحذف درس باعث پاک شدن نمره آن‌ها می‌شود.\n\nآیا مطمئن هستید؟`
         );
         if (!ok) return;
       } else {
@@ -1521,14 +1520,14 @@
   async function forceDeleteCourseGroup() {
     if (ccState.isRunning || !ccState.selectedCourseGroup) return;
     const cg = ccState.selectedCourseGroup;
-    const dryRun = Boolean(ccEls.dryRunCheck.checked);
+    const dryRun = panel.isDryRun();
     const enrolledIds = [...ccState.originalEnrolledIds];
     const scoredCount = ccState.scoredStudentIds.size;
 
     if (!dryRun) {
       if (scoredCount > 0) {
         const typed = window.prompt(
-          `🚨 هشدار بسیار جدی!\n\nبرای ${scoredCount} نفر از ${enrolledIds.length} دانش‌آموز درس «${panel.formatCourseWithClass(cg)}» نمره ثبت شده است!\nحذف کامل این درس، انتخاب واحد و نمرات آن را از همه دانش‌آموزان پاک می‌کند و قابل بازگشت نیست.\n\nاگر کاملاً مطمئن هستید، کلمه «حذف» را تایپ و تأیید کنید:`
+          `هشدار بسیار جدی!\n\nبرای ${scoredCount} نفر از ${enrolledIds.length} دانش‌آموز درس «${panel.formatCourseWithClass(cg)}» نمره ثبت شده است!\nحذف کامل این درس، انتخاب واحد و نمرات آن را از همه دانش‌آموزان پاک می‌کند و قابل بازگشت نیست.\n\nاگر کاملاً مطمئن هستید، کلمه «حذف» را تایپ و تأیید کنید:`
         );
         if (String(typed || '').trim() !== 'حذف') {
           panel.appendLog('info', 'حذف کامل درس‌گروه توسط کاربر لغو شد.');
@@ -1536,7 +1535,7 @@
         }
       } else {
         const ok = window.confirm(
-          `🗑️ حذف کامل درس‌گروه «${panel.formatCourseWithClass(cg)}»\n\n• ابتدا این درس از ${enrolledIds.length} دانش‌آموز ثبت‌شده حذف می‌شود\n• سپس خود درس‌گروه از لیست کلاس پاک می‌شود\n\nآیا مطمئن هستید؟`
+          `حذف کامل درس‌گروه «${panel.formatCourseWithClass(cg)}»\n\n• ابتدا این درس از ${enrolledIds.length} دانش‌آموز ثبت‌شده حذف می‌شود\n• سپس خود درس‌گروه از لیست کلاس پاک می‌شود\n\nآیا مطمئن هستید؟`
         );
         if (!ok) return;
       }
@@ -1684,8 +1683,31 @@
   ccEls.forceDeleteGroupBtn.addEventListener('click', forceDeleteCourseGroup);
 
   /* =========================================================================
-   * SYNC ALL 4 TABS WHEN UNIFIED SCHOOL STORE LOADS / UPDATES
+   * SYNC GLOBAL DRY-RUN SWITCH & SCHOOL STORE ACROSS ALL 4 MANAGER TABS
    * ========================================================================= */
+
+  function syncManagerDryRunButtons(dryRun) {
+    const toggleBtn = (btn, textEl, dryLabel, liveLabel) => {
+      if (btn) {
+        btn.classList.toggle('btn-amber', dryRun);
+        btn.classList.toggle('btn-primary', !dryRun);
+      }
+      if (textEl) textEl.textContent = dryRun ? dryLabel : liveLabel;
+    };
+
+    toggleBtn(csEls.applyBtn, csEls.applyBtnText, 'شبیه‌سازی تغییرات دروس', 'ثبت در سیدا');
+    toggleBtn(tcEls.applyBtn, tcEls.applyBtnText, 'شبیه‌سازی تغییرات دبیر', 'ثبت در سیدا');
+    toggleBtn(suEls.startBtn, suEls.startBtnText, 'شبیه‌سازی تکمیل هوشمند', 'اجرای تکمیل هوشمند');
+    toggleBtn(ccEls.applyBtn, ccEls.applyBtnText, 'شبیه‌سازی تغییرات درس', 'ثبت در سیدا');
+
+    if (ccEls.forceDeleteBtnText) {
+      ccEls.forceDeleteBtnText.textContent = dryRun
+        ? 'شبیه‌سازی حذف کامل درس‌گروه'
+        : 'حذف کامل از دانش‌آموزان و کلاس';
+    }
+  }
+
+  panel.onDryRunChanged(syncManagerDryRunButtons);
 
   panel.onSchoolDataLoaded(() => {
     populateCsClassDropdown();

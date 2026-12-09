@@ -1,19 +1,24 @@
 /**
- * SidaDesk — Core Controller (v1.5)
+ * SidaDesk — Unified Core Controller (v1.7)
+ * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
+ *
  * Manages:
- * - Unified 6-tab navigation + 3-dot overflow dropdown (Scanner, Excel Automator, About)
- * - Full-Page Dashboard mode (?mode=full) & live Sida tab selector
- * - Collapsible Live Activity Log with unread badge
- * - Single Unified School Data Store shared across all tabs
- * - Standardized Class/Course formatters & Windows-style Tri-State Master Checkbox helper
- * - Preserved Read-Only Deep Scanner & Custom CSV/XLSX Automator
+ * - Minimalist 3-column RTL header + unified Global Dry-Run Switch (controls all write tabs across both roles)
+ * - Silent automatic Sida tab discovery (no manual tab dropdown clutter)
+ * - Dual-Role Workspace Switcher:
+ *     * Manager Role ("مدیریت مدرسه"): 6 executive tabs
+ *     * Teacher Role ("پنل دبیر"): 2 score entry & check tabs
+ * - Bottom Collapsible Live Activity Log Drawer with unread badge
+ * - Single Unified School Data Store + Standardized formatters + Tri-State Master Checkbox helper
+ * - Shared 3-dot overflow tools: Read-Only Scanner, Custom Excel Automator, About
  */
 (function () {
   'use strict';
 
   const DEFAULT_DELAY_MS = 1500;
   const STORAGE_KEY_DELAY = 'sd_sida_delay_ms';
-  const STORAGE_KEY_BLUEPRINT = 'sd_sida_blueprint_v12';
+  const STORAGE_KEY_BLUEPRINT = 'sd_sida_blueprint_v16';
+  const STORAGE_KEY_ROLE = 'sd_active_role_v16';
 
   const urlParams = new URLSearchParams(window.location.search);
   const isFullPageMode = urlParams.get('mode') === 'full';
@@ -21,21 +26,33 @@
 
   const els = {
     connectionStatus: document.getElementById('connectionStatus'),
+    connectionStatusText: document.getElementById('connectionStatusText'),
     openFullPageBtn: document.getElementById('openFullPageBtn'),
-    toggleLogTopBtn: document.getElementById('toggleLogTopBtn'),
-    logUnreadBadge: document.getElementById('logUnreadBadge'),
     moreMenuBtn: document.getElementById('moreMenuBtn'),
     moreMenuDropdown: document.getElementById('moreMenuDropdown'),
-    fullPageTabBar: document.getElementById('fullPageTabBar'),
-    sidaTabSelector: document.getElementById('sidaTabSelector'),
-    refreshSidaTabsBtn: document.getElementById('refreshSidaTabsBtn'),
+    roleToggleLabel: document.getElementById('roleToggleLabel'),
+    roleToggleCheck: document.getElementById('roleToggleCheck'),
+    roleToggleText: document.getElementById('roleToggleText'),
+    roleToggleSub: document.getElementById('roleToggleSub'),
 
-    // Global School Loader
+    // Global Top Dry-Run Switch
+    globalDryRunCheck: document.getElementById('globalDryRunCheck'),
+    dryRunSwitchLabel: document.getElementById('dryRunSwitchLabel'),
+    dryRunSwitchText: document.getElementById('dryRunSwitchText'),
+
+    // Balanced Sync Bar
+    syncBarAvatar: document.getElementById('syncBarAvatar'),
     globalLoadSchoolBtn: document.getElementById('globalLoadSchoolBtn'),
+    globalLoadBtnText: document.getElementById('globalLoadBtnText'),
     globalSchoolTitle: document.getElementById('globalSchoolTitle'),
+    globalYearBadge: document.getElementById('globalYearBadge'),
     globalSchoolCounts: document.getElementById('globalSchoolCounts'),
 
-    // 6 Main Tabs
+    // Tab Navs
+    managerTabsNav: document.getElementById('managerTabsNav'),
+    teacherTabsNav: document.getElementById('teacherTabsNav'),
+
+    // Manager 6 Main Tabs
     tabBtnClassCourses: document.getElementById('tabBtnClassCourses'),
     tabBtnTeachers: document.getElementById('tabBtnTeachers'),
     tabBtnSmartUnit: document.getElementById('tabBtnSmartUnit'),
@@ -43,13 +60,19 @@
     tabBtnScores: document.getElementById('tabBtnScores'),
     tabBtnHealth: document.getElementById('tabBtnHealth'),
 
-    // Panels (6 Main + 3 Extra)
+    // Teacher 2 Main Tabs
+    tabBtnTeacherEntry: document.getElementById('tabBtnTeacherEntry'),
+    tabBtnTeacherCheck: document.getElementById('tabBtnTeacherCheck'),
+
+    // Panels (6 Manager + 2 Teacher + 3 Extra)
     tabPanelClassCourses: document.getElementById('tabPanelClassCourses'),
     tabPanelTeachers: document.getElementById('tabPanelTeachers'),
     tabPanelSmartUnit: document.getElementById('tabPanelSmartUnit'),
     tabPanelManageCourse: document.getElementById('tabPanelManageCourse'),
     tabPanelScores: document.getElementById('tabPanelScores'),
     tabPanelHealth: document.getElementById('tabPanelHealth'),
+    tabPanelTeacherEntry: document.getElementById('tabPanelTeacherEntry'),
+    tabPanelTeacherCheck: document.getElementById('tabPanelTeacherCheck'),
     tabPanelScanner: document.getElementById('tabPanelScanner'),
     tabPanelAutomator: document.getElementById('tabPanelAutomator'),
     tabPanelAbout: document.getElementById('tabPanelAbout'),
@@ -58,13 +81,13 @@
     extraViewTitle: document.getElementById('extraViewTitle'),
     extraViewBackBtn: document.getElementById('extraViewBackBtn'),
 
-    // Collapsible Log
-    workspaceGrid: document.getElementById('workspaceGrid'),
-    logSidebar: document.getElementById('logSidebar'),
+    // Bottom Collapsible Log Drawer
+    toggleLogDrawerBtn: document.getElementById('toggleLogDrawerBtn'),
+    logDrawerBody: document.getElementById('logDrawerBody'),
+    logUnreadBadge: document.getElementById('logUnreadBadge'),
     logContainer: document.getElementById('logContainer'),
     exportErrorsBtn: document.getElementById('exportErrorsBtn'),
     clearLogBtn: document.getElementById('clearLogBtn'),
-    closeLogBtn: document.getElementById('closeLogBtn'),
 
     // Scanner elements
     scanStateBadge: document.getElementById('scanStateBadge'),
@@ -110,6 +133,25 @@
     copySelectorBtn: document.getElementById('copySelectorBtn')
   };
 
+  /* ===================== SVG ICON HELPER (ZERO EMOJIS) ===================== */
+
+  const SVG_ICONS = {
+    lock: '<svg class="ic ic-xs" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    warn: '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    check: '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+    user: '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>',
+    info: '<svg class="ic ic-xs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+    x: '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    swap: '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>',
+    spark: '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>',
+    school: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>',
+    teacher: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>'
+  };
+
+  function svgIcon(name) {
+    return SVG_ICONS[name] || '';
+  }
+
   /* ===================== SHARED SCHOOL STORE ===================== */
 
   const schoolStore = {
@@ -134,6 +176,41 @@
     }
   }
 
+  /* ===================== GLOBAL DRY-RUN SWITCH ===================== */
+
+  const dryRunListeners = [];
+
+  function isDryRun() {
+    return Boolean(els.globalDryRunCheck?.checked);
+  }
+
+  function syncGlobalDryRunUi() {
+    const dry = isDryRun();
+    if (els.dryRunSwitchLabel) {
+      els.dryRunSwitchLabel.classList.toggle('is-dryrun', dry);
+      els.dryRunSwitchLabel.classList.toggle('is-live', !dry);
+      els.dryRunSwitchLabel.title = dry
+        ? 'حالت آزمایشی فعال است: فقط شبیه‌سازی؛ بدون ثبت واقعی در سیدا'
+        : 'حالت ثبت واقعی فعال است: تغییرات مستقیماً در سیدا ذخیره می‌شوند';
+    }
+    if (els.dryRunSwitchText) {
+      els.dryRunSwitchText.textContent = dry ? 'آزمایشی' : 'ثبت واقعی';
+    }
+    for (const cb of dryRunListeners) {
+      try {
+        cb(dry);
+      } catch (_) {}
+    }
+  }
+
+  function onDryRunChanged(cb) {
+    if (typeof cb !== 'function') return;
+    dryRunListeners.push(cb);
+    try {
+      cb(isDryRun());
+    } catch (_) {}
+  }
+
   /* ===================== FORMATTING & MASTER CHECKBOX HELPERS ===================== */
 
   function gradeTitle(gid) {
@@ -141,10 +218,6 @@
     return g ? g.title || g.text || String(gid) : String(gid || '');
   }
 
-  /**
-   * Standardized Class Name: "[پایه] [رشته] ([کد])"
-   * e.g. "دهم گرافیک (73654)" or "دهم کامپیوتر - کلاس 105 (73654)"
-   */
   function formatClassFullName(cls) {
     if (!cls) return '-';
     const g = cls.gradeTypeTitle || (cls.gradeTypeId ? gradeTitle(cls.gradeTypeId) : '');
@@ -157,9 +230,6 @@
     return code ? `${baseParts}${extraNum} (${code})` : `${baseParts}${extraNum}`;
   }
 
-  /**
-   * Standardized Course Name: "[نام درس] ([کد درس])"
-   */
   function formatCourseFullName(course) {
     if (!course) return '-';
     const name = course.title || course.courseTitle || course.courseName || 'درس';
@@ -177,7 +247,8 @@
     if (gCode) {
       const byCode = schoolStore.classRooms.find(
         (c) =>
-          (String(c.classRoomCode || c.code || '') === gCode || (cg.compelexTitle && String(cg.compelexTitle).includes(String(c.classRoomCode || c.code || '___')))) &&
+          (String(c.classRoomCode || c.code || '') === gCode ||
+            (cg.compelexTitle && String(cg.compelexTitle).includes(String(c.classRoomCode || c.code || '___')))) &&
           (!cg.gradeTypeId || Number(c.gradeTypeId) === Number(cg.gradeTypeId))
       );
       if (byCode) return byCode;
@@ -235,13 +306,15 @@
     }
   }
 
-  /* ===================== NAVIGATION & COLLAPSIBLE LOG ===================== */
+  /* ===================== SYNC BAR & ROLE SWITCHER ===================== */
 
-  let lastMainTab = 'classCourses';
+  let activeRole = 'manager'; // 'manager' | 'teacher'
+  let lastManagerTab = 'classCourses';
+  let lastTeacherTab = 'teacherEntry';
   let logVisible = false;
   let unreadLogCount = 0;
 
-  const MAIN_TABS = [
+  const MANAGER_TABS = [
     { name: 'classCourses', btn: els.tabBtnClassCourses, panel: els.tabPanelClassCourses },
     { name: 'teachers', btn: els.tabBtnTeachers, panel: els.tabPanelTeachers },
     { name: 'smartUnit', btn: els.tabBtnSmartUnit, panel: els.tabPanelSmartUnit },
@@ -250,14 +323,62 @@
     { name: 'health', btn: els.tabBtnHealth, panel: els.tabPanelHealth }
   ];
 
+  const TEACHER_TABS = [
+    { name: 'teacherEntry', btn: els.tabBtnTeacherEntry, panel: els.tabPanelTeacherEntry },
+    { name: 'teacherCheck', btn: els.tabBtnTeacherCheck, panel: els.tabPanelTeacherCheck }
+  ];
+
   const EXTRA_VIEWS = {
-    scanner: { title: '🔍 اسکنر ساختار سیدا (فقط‌خواندنی)', panel: els.tabPanelScanner },
-    automator: { title: '⚡ اجرای خودکار فایل اکسل سفارشی', panel: els.tabPanelAutomator },
-    about: { title: 'ℹ️ درباره سیدا دسک', panel: els.tabPanelAbout }
+    scanner: { title: 'اسکنر ساختار سیدا (فقط‌خواندنی)', panel: els.tabPanelScanner },
+    automator: { title: 'اجرای خودکار فایل اکسل سفارشی', panel: els.tabPanelAutomator },
+    about: { title: 'درباره سیدا دسک', panel: els.tabPanelAbout }
   };
 
+  function updateSyncBar({ title, yearBadge, counts }) {
+    if (els.globalSchoolTitle && title !== undefined) els.globalSchoolTitle.textContent = title;
+    if (els.globalYearBadge && yearBadge !== undefined) {
+      if (yearBadge) {
+        els.globalYearBadge.textContent = yearBadge;
+        els.globalYearBadge.classList.remove('hidden');
+      } else {
+        els.globalYearBadge.classList.add('hidden');
+      }
+    }
+    if (els.globalSchoolCounts && counts !== undefined) els.globalSchoolCounts.textContent = counts;
+  }
+
+  function getManagerSyncBarSummary() {
+    if (!schoolStore.loaded) {
+      return {
+        title: 'آماده همگام‌سازی',
+        yearBadge: '',
+        counts: 'برای دریافت اطلاعات مدرسه روی همگام‌سازی بزنید'
+      };
+    }
+    const poodCount = schoolStore.allCourseGroups.filter((g) => g.__isPoodemani).length;
+    const uc = schoolStore.userContext;
+    return {
+      title: uc.schoolTitle || 'اطلاعات مدرسه همگام‌سازی شد',
+      yearBadge: uc.timeYearTypeTitle || '',
+      counts: `${schoolStore.classRooms.length} کلاس · ${schoolStore.students.length} دانش‌آموز · ${schoolStore.allCourseGroups.length} درس‌گروه (${poodCount} پودمانی) · ${schoolStore.teachers.length} دبیر`
+    };
+  }
+
+  function refreshSyncBarForActiveRole() {
+    const isTeacher = activeRole === 'teacher';
+    if (els.syncBarAvatar) {
+      els.syncBarAvatar.classList.toggle('avatar-teacher', isTeacher);
+      els.syncBarAvatar.innerHTML = isTeacher ? svgIcon('teacher') : svgIcon('school');
+    }
+    if (isTeacher && window.SidaDeskTeacher) {
+      updateSyncBar(window.SidaDeskTeacher.getSyncBarSummary());
+    } else {
+      updateSyncBar(getManagerSyncBarSummary());
+    }
+  }
+
   function hideAllPanels() {
-    for (const t of MAIN_TABS) {
+    for (const t of [...MANAGER_TABS, ...TEACHER_TABS]) {
       if (t.btn) {
         t.btn.classList.remove('active');
         t.btn.setAttribute('aria-selected', 'false');
@@ -270,9 +391,22 @@
   }
 
   function switchMainTab(tabName) {
+    const isTeacherTab = TEACHER_TABS.some((t) => t.name === tabName);
+    if (isTeacherTab && activeRole !== 'teacher') {
+      switchRole('teacher', tabName);
+      return;
+    }
+    if (!isTeacherTab && activeRole !== 'manager') {
+      switchRole('manager', tabName);
+      return;
+    }
+
     hideAllPanels();
-    const target = MAIN_TABS.find((t) => t.name === tabName) || MAIN_TABS[0];
-    lastMainTab = target.name;
+    const list = activeRole === 'teacher' ? TEACHER_TABS : MANAGER_TABS;
+    const target = list.find((t) => t.name === tabName) || list[0];
+    if (activeRole === 'teacher') lastTeacherTab = target.name;
+    else lastManagerTab = target.name;
+
     if (target.btn) {
       target.btn.classList.add('active');
       target.btn.setAttribute('aria-selected', 'true');
@@ -280,6 +414,31 @@
     if (target.panel) target.panel.classList.remove('hidden');
     els.extraViewBanner.classList.add('hidden');
     closeMoreMenu();
+  }
+
+  function switchRole(role, preferredTab = null) {
+    const nextRole = role === 'teacher' ? 'teacher' : 'manager';
+    activeRole = nextRole;
+    const isTeacher = activeRole === 'teacher';
+
+    if (els.roleToggleCheck) els.roleToggleCheck.checked = isTeacher;
+    if (els.roleToggleLabel) {
+      els.roleToggleLabel.classList.toggle('is-teacher', isTeacher);
+      els.roleToggleLabel.classList.toggle('is-manager', !isTeacher);
+    }
+    if (els.roleToggleText) els.roleToggleText.textContent = isTeacher ? 'معلم' : 'مدیر';
+    if (els.roleToggleSub) els.roleToggleSub.textContent = isTeacher ? 'پنل ثبت و بررسی نمرات' : 'مدیریت مدرسه';
+
+    els.managerTabsNav.classList.toggle('hidden', isTeacher);
+    els.teacherTabsNav.classList.toggle('hidden', !isTeacher);
+
+    try {
+      chrome.storage.local.set({ [STORAGE_KEY_ROLE]: activeRole });
+    } catch (_) {}
+
+    refreshSyncBarForActiveRole();
+    const targetTab = preferredTab || (isTeacher ? lastTeacherTab : lastManagerTab);
+    switchMainTab(targetTab);
   }
 
   function openExtraView(extraKey) {
@@ -297,10 +456,12 @@
     els.moreMenuBtn.setAttribute('aria-expanded', 'false');
   }
 
+  /* ===================== BOTTOM COLLAPSIBLE LIVE LOG DRAWER ===================== */
+
   function setLogVisible(visible) {
     logVisible = Boolean(visible);
-    els.logSidebar.classList.toggle('hidden', !logVisible);
-    els.workspaceGrid.classList.toggle('log-collapsed', !logVisible);
+    els.logDrawerBody.classList.toggle('hidden', !logVisible);
+    els.toggleLogDrawerBtn.setAttribute('aria-expanded', String(logVisible));
     if (logVisible) {
       unreadLogCount = 0;
       els.logUnreadBadge.classList.add('hidden');
@@ -318,7 +479,7 @@
 
     const item = document.createElement('div');
     item.className = `log-item log-${type}`;
-    const icons = { success: '✓', error: '✕', warn: '⚠', info: 'ℹ' };
+    const icons = { success: '✓', error: '✕', warn: '!', info: '•' };
 
     const msgSpan = document.createElement('span');
     msgSpan.className = 'log-msg';
@@ -340,53 +501,49 @@
     }
   }
 
-  /* ===================== TAB CONNECTION & BRIDGE HELPERS ===================== */
+  /* ===================== SILENT AUTO SIDA TAB DISCOVERY & BRIDGES ===================== */
 
-  async function refreshAvailableSidaTabs() {
-    if (!isFullPageMode || !els.sidaTabSelector) return [];
-    let matchingTabs = [];
-    try {
-      matchingTabs = await chrome.tabs.query({
-        url: ['*://*.medu.ir/*', 'http://localhost/*', 'http://127.0.0.1/*']
-      });
-    } catch (_) {}
-
-    els.sidaTabSelector.innerHTML = '';
-    if (!matchingTabs || matchingTabs.length === 0) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = 'هیچ تب سیدایی باز نیست';
-      els.sidaTabSelector.appendChild(opt);
-      linkedTargetTabId = null;
-      return [];
-    }
-
-    for (const t of matchingTabs) {
-      const opt = document.createElement('option');
-      opt.value = String(t.id);
-      opt.textContent = `${(t.title || 'سیدا').slice(0, 32)} (#${t.id})`;
-      els.sidaTabSelector.appendChild(opt);
-    }
-
-    const exists = matchingTabs.some((t) => t.id === linkedTargetTabId);
-    if (!exists) linkedTargetTabId = matchingTabs[0].id;
-    els.sidaTabSelector.value = String(linkedTargetTabId);
-    return matchingTabs;
+  function isSidaUrl(url) {
+    const u = String(url || '');
+    return /^https?:\/\/([^/]*\.)?medu\.ir\//i.test(u) || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(u);
   }
 
-  async function getActiveTab() {
-    if (isFullPageMode) {
-      if (linkedTargetTabId) {
-        try {
-          const t = await chrome.tabs.get(linkedTargetTabId);
-          if (t && t.id && !/^(chrome|edge|about|chrome-extension):/i.test(t.url || '')) return t;
-        } catch (_) {}
-      }
-      const found = await refreshAvailableSidaTabs();
-      return found[0] || null;
+  async function findSidaTabSilently() {
+    // 1. Linked tab (when opened in full-page mode from a Sida tab)
+    if (linkedTargetTabId) {
+      try {
+        const t = await chrome.tabs.get(linkedTargetTabId);
+        if (t && t.id && isSidaUrl(t.url)) return t;
+      } catch (_) {}
     }
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    return tabs && tabs[0] ? tabs[0] : null;
+
+    // 2. Active tab in current window (if it's Sida)
+    try {
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (active && active.id && isSidaUrl(active.url)) {
+        linkedTargetTabId = active.id;
+        return active;
+      }
+    } catch (_) {}
+
+    // 3. Any open Sida tab across all windows (prefer active in its window)
+    try {
+      const matches = await chrome.tabs.query({
+        url: ['*://*.medu.ir/*', 'http://localhost/*', 'http://127.0.0.1/*']
+      });
+      if (matches && matches.length > 0) {
+        const chosen = matches.find((t) => t.active) || matches[0];
+        linkedTargetTabId = chosen.id;
+        return chosen;
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  function setConnPill(kind, text) {
+    els.connectionStatus.className = `status-pill status-${kind}`;
+    els.connectionStatusText.textContent = text;
   }
 
   async function ensureContentScriptReady(tabId) {
@@ -425,6 +582,14 @@
     });
   }
 
+  async function ensureScoreBridgeInjected(tabId) {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['score-bridge.js'],
+      world: 'MAIN'
+    });
+  }
+
   async function sendUnitBridgeCommand(tabId, action, payload = {}, timeoutMs = 40000) {
     await ensureUnitBridgeInjected(tabId);
     const res = await chrome.tabs.sendMessage(tabId, {
@@ -439,24 +604,35 @@
     return res;
   }
 
+  async function sendScoreBridgeCommand(tabId, action, payload = {}, timeoutMs = 35000) {
+    await ensureScoreBridgeInjected(tabId);
+    const res = await chrome.tabs.sendMessage(tabId, {
+      type: 'SCORE_BRIDGE_CALL',
+      action,
+      payload,
+      timeoutMs
+    });
+    if (!res || !res.ok) {
+      throw new Error(res?.error || 'خطای نامشخص در پل ثبت نمره سیدا');
+    }
+    return res.data;
+  }
+
   async function checkActiveTabConnection() {
     try {
-      const tab = await getActiveTab();
-      if (!tab || !tab.id || /^(chrome|edge|about|chrome-extension):/i.test(tab.url || '')) {
-        els.connectionStatus.className = 'status-pill status-disconnected';
-        els.connectionStatus.textContent = 'تب غیرمجاز (سیدا را باز کنید)';
+      const tab = await findSidaTabSilently();
+      if (!tab || !tab.id) {
+        setConnPill('disconnected', 'تب سیدا باز نیست');
         return null;
       }
 
       const info = await ensureContentScriptReady(tab.id);
       automatorState.expectedColumns = info.columns || null;
-      els.connectionStatus.className = 'status-pill status-connected';
-      els.connectionStatus.textContent = 'متصل به سیدا';
+      setConnPill('connected', 'متصل به سیدا');
       if (automatorState.headers.length > 0) renderColumnPreview();
       return tab;
     } catch (_) {
-      els.connectionStatus.className = 'status-pill status-disconnected';
-      els.connectionStatus.textContent = 'عدم اتصال به تب';
+      setConnPill('warning', 'در انتظار ورود به سیدا');
       return null;
     }
   }
@@ -469,10 +645,7 @@
       return false;
     }
 
-    els.globalLoadSchoolBtn.disabled = true;
-    els.globalLoadSchoolBtn.textContent = '⏳ در حال بارگذاری...';
-    appendLog('info', 'در حال دریافت اطلاعات کامل مدرسه (کلاس‌ها، دروس، دبیران و دانش‌آموزان) از سیدا...');
-
+    appendLog('info', 'در حال همگام‌سازی اطلاعات کامل مدرسه از سیدا...');
     try {
       const res = await sendUnitBridgeCommand(tab.id, 'LOAD_ALL_SCHOOL_DATA', {}, 45000);
       schoolStore.loaded = true;
@@ -486,30 +659,36 @@
       schoolStore.poodemaniCourseGroupIds = res.poodemaniCourseGroupIds || [];
       schoolStore.teachers = res.teachers || [];
 
-      const poodCount = schoolStore.allCourseGroups.filter((g) => g.__isPoodemani).length;
-      const uc = schoolStore.userContext;
-      els.globalSchoolTitle.textContent = uc.schoolTitle
-        ? `${uc.schoolTitle}${uc.timeYearTypeTitle ? ` (${uc.timeYearTypeTitle})` : ''}`
-        : 'اطلاعات مدرسه بارگذاری شد';
-      els.globalSchoolCounts.textContent =
-        `${schoolStore.classRooms.length} کلاس | ${schoolStore.students.length} دانش‌آموز | ${schoolStore.allCourseGroups.length} درس‌گروه (${poodCount} پودمانی) | ${schoolStore.teachers.length} دبیر`;
-
-      appendLog('success', `اطلاعات مدرسه بارگذاری شد: ${els.globalSchoolCounts.textContent}`);
+      if (activeRole === 'manager') {
+        updateSyncBar(getManagerSyncBarSummary());
+      }
+      appendLog('success', `همگام‌سازی مدرسه کامل شد (${getManagerSyncBarSummary().counts}).`);
       notifySchoolListeners();
       return true;
     } catch (err) {
-      appendLog('error', `خطا در بارگذاری اطلاعات مدرسه: ${err.message}`);
+      appendLog('error', `خطا در همگام‌سازی مدرسه: ${err.message}`);
       setLogVisible(true);
       return false;
-    } finally {
-      els.globalLoadSchoolBtn.disabled = false;
-      els.globalLoadSchoolBtn.textContent = '🔄 بروزرسانی اطلاعات مدرسه';
     }
   }
 
-  function downloadCSVFile(filename, headers, rows) {
-    const csvContent = window.SidaFileParser.generateCSV(headers, rows);
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  async function syncActiveRoleData() {
+    els.globalLoadSchoolBtn.disabled = true;
+    els.globalLoadBtnText.textContent = 'در حال دریافت...';
+    try {
+      if (activeRole === 'teacher' && window.SidaDeskTeacher) {
+        await window.SidaDeskTeacher.loadTeacherContext();
+      } else {
+        await loadAllSchoolData();
+      }
+    } finally {
+      els.globalLoadSchoolBtn.disabled = false;
+      els.globalLoadBtnText.textContent = 'همگام‌سازی';
+    }
+  }
+
+  function downloadRawFile(filename, content, mime = 'text/csv;charset=utf-8;') {
+    const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -520,11 +699,16 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function downloadCSVFile(filename, headers, rows) {
+    const csvContent = window.SidaFileParser.generateCSV(headers, rows);
+    downloadRawFile(filename, csvContent, 'text/csv;charset=utf-8;');
+  }
+
   /* ===================== PRESERVED READ-ONLY SCANNER ===================== */
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '1.5',
+      schemaVersion: '1.7',
       exportedAt: null,
       portal: { origin: '', title: '', frameworks: [] },
       navigationTree: [],
@@ -672,7 +856,7 @@
     els.scanCurrentPageBtn.disabled = scanState.isScanning;
     els.pauseScanBtn.disabled = !scanState.isScanning;
     els.stopScanBtn.disabled = !scanState.isScanning;
-    els.pauseScanBtn.textContent = scanState.isScanPaused ? '▶ ادامه' : '⏸ توقف موقت';
+    els.pauseScanBtn.textContent = scanState.isScanPaused ? 'ادامه' : 'توقف موقت';
   }
 
   async function scanCurrentPageOnly() {
@@ -689,10 +873,10 @@
       if (!res || !res.ok) throw new Error(res?.error || 'اسکن ناموفق بود.');
       mergeScanPayload(res);
       els.scanStateBadge.className = 'state-badge state-done';
-      els.scanStateBadge.textContent = 'اسکن ثبت شد';
+      els.scanStateBadge.textContent = 'تکمیل شد';
       appendLog('success', 'اسکن ساختار سیدا با موفقیت کامل شد.');
     } catch (err) {
-      els.scanStateBadge.className = 'state-badge state-stopped';
+      els.scanStateBadge.className = 'state-badge state-error';
       els.scanStateBadge.textContent = 'خطا';
       appendLog('error', `خطا در اسکن: ${err.message}`);
     } finally {
@@ -721,7 +905,7 @@
       els.scanStateBadge.className = res.stopped ? 'state-badge state-stopped' : 'state-badge state-done';
       els.scanStateBadge.textContent = res.stopped ? 'لغو شد' : 'تکمیل شد';
     } catch (err) {
-      els.scanStateBadge.className = 'state-badge state-stopped';
+      els.scanStateBadge.className = 'state-badge state-error';
       els.scanStateBadge.textContent = 'خطا';
       appendLog('error', `خطا در اسکن خودکار: ${err.message}`);
     } finally {
@@ -792,8 +976,10 @@
     els.startBtn.disabled = total === 0 || automatorState.isRunning;
     els.pauseBtn.disabled = !automatorState.isRunning;
     els.stopBtn.disabled = !automatorState.isRunning;
-    els.pauseBtn.textContent = automatorState.isPaused ? '▶ ادامه' : '⏸ توقف موقت';
-    els.exportErrorsBtn.disabled = automatorState.errorRecords.length === 0;
+    els.pauseBtn.textContent = automatorState.isPaused ? 'ادامه' : 'توقف موقت';
+    const hasErrs = automatorState.errorRecords.length > 0;
+    els.exportErrorsBtn.disabled = !hasErrs;
+    els.exportErrorsBtn.classList.toggle('hidden', !hasErrs);
   }
 
   async function handleFileSelected(file) {
@@ -884,7 +1070,15 @@
     getTimeString,
     checkActiveTabConnection,
     sendUnitBridgeCommand,
+    sendScoreBridgeCommand,
+    isDryRun,
+    onDryRunChanged,
+    getActiveRole: () => activeRole,
+    switchRole,
+    syncActiveRoleData,
+    updateSyncBar,
     downloadCSVFile,
+    downloadRawFile,
     loadAllSchoolData,
     switchMainTab,
     onSchoolDataLoaded: (cb) => schoolStore.listeners.push(cb),
@@ -899,6 +1093,7 @@
     studentName,
     teacherName,
     syncMasterCheckbox,
+    svgIcon,
     isFullPageMode
   };
 
@@ -907,18 +1102,19 @@
   if (isFullPageMode) {
     document.body.classList.add('full-page-mode');
     els.openFullPageBtn.classList.add('hidden');
-    els.fullPageTabBar.classList.remove('hidden');
-    refreshAvailableSidaTabs().then(() => checkActiveTabConnection());
   }
 
   els.openFullPageBtn.addEventListener('click', async () => {
-    const tab = await getActiveTab();
+    const tab = await findSidaTabSilently();
     const targetParam = tab && tab.id ? `&targetTabId=${tab.id}` : '';
     chrome.tabs.create({ url: chrome.runtime.getURL(`popup.html?mode=full${targetParam}`) });
   });
 
-  els.toggleLogTopBtn.addEventListener('click', () => setLogVisible(!logVisible));
-  els.closeLogBtn.addEventListener('click', () => setLogVisible(false));
+  // Global Dry-Run Switch
+  els.globalDryRunCheck.addEventListener('change', syncGlobalDryRunUi);
+
+  // Bottom Log Drawer
+  els.toggleLogDrawerBtn.addEventListener('click', () => setLogVisible(!logVisible));
   els.clearLogBtn.addEventListener('click', () => {
     els.logContainer.innerHTML = '<div class="log-empty">گزارش پاک شد.</div>';
   });
@@ -930,56 +1126,52 @@
     els.moreMenuBtn.setAttribute('aria-expanded', String(!isHidden));
   });
   document.addEventListener('click', (e) => {
-    if (!els.moreMenuDropdown.contains(e.target) && e.target !== els.moreMenuBtn) {
+    if (!els.moreMenuDropdown.contains(e.target) && !els.moreMenuBtn.contains(e.target)) {
       closeMoreMenu();
     }
   });
-  els.moreMenuDropdown.querySelectorAll('.more-item').forEach((btn) => {
+  els.roleToggleCheck.addEventListener('change', () => {
+    switchRole(els.roleToggleCheck.checked ? 'teacher' : 'manager');
+  });
+  els.moreMenuDropdown.querySelectorAll('[data-extra]').forEach((btn) => {
     btn.addEventListener('click', () => openExtraView(btn.getAttribute('data-extra')));
   });
-  els.extraViewBackBtn.addEventListener('click', () => switchMainTab(lastMainTab));
+  els.extraViewBackBtn.addEventListener('click', () => {
+    switchMainTab(activeRole === 'teacher' ? lastTeacherTab : lastManagerTab);
+  });
 
-  // 6 Main tabs
-  for (const t of MAIN_TABS) {
-    t.btn.addEventListener('click', () => switchMainTab(t.name));
+  // Tabs
+  for (const t of MANAGER_TABS) {
+    if (t.btn) t.btn.addEventListener('click', () => switchMainTab(t.name));
+  }
+  for (const t of TEACHER_TABS) {
+    if (t.btn) t.btn.addEventListener('click', () => switchMainTab(t.name));
   }
 
-  // Global loader & tab selector
-  els.globalLoadSchoolBtn.addEventListener('click', loadAllSchoolData);
-  els.sidaTabSelector.addEventListener('change', () => {
-    linkedTargetTabId = els.sidaTabSelector.value ? parseInt(els.sidaTabSelector.value, 10) : null;
-    checkActiveTabConnection();
-  });
-  els.refreshSidaTabsBtn.addEventListener('click', async () => {
-    await refreshAvailableSidaTabs();
-    await checkActiveTabConnection();
-  });
+  // Unified Sync button
+  els.globalLoadSchoolBtn.addEventListener('click', syncActiveRoleData);
 
   // Scanner events
   els.scanCurrentPageBtn.addEventListener('click', scanCurrentPageOnly);
   els.startFullScanBtn.addEventListener('click', startFullAutoScan);
   els.pauseScanBtn.addEventListener('click', async () => {
-    const tab = await getActiveTab();
+    const tab = await findSidaTabSilently();
     if (!tab) return;
     scanState.isScanPaused = !scanState.isScanPaused;
     chrome.tabs.sendMessage(tab.id, { type: scanState.isScanPaused ? 'PAUSE_CRAWL' : 'RESUME_CRAWL' }).catch(() => {});
     updateScannerUI();
   });
   els.stopScanBtn.addEventListener('click', async () => {
-    const tab = await getActiveTab();
+    const tab = await findSidaTabSilently();
     if (tab) chrome.tabs.sendMessage(tab.id, { type: 'STOP_CRAWL' }).catch(() => {});
   });
   els.exportBlueprintBtn.addEventListener('click', () => {
     const jsonText = JSON.stringify({ ...scanState.blueprint, exportedAt: new Date().toISOString() }, null, 2);
-    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sida-blueprint-${new Date().toISOString().slice(0, 16).replace(':', '-')}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadRawFile(
+      `sida-blueprint-${new Date().toISOString().slice(0, 16).replace(':', '-')}.json`,
+      jsonText,
+      'application/json;charset=utf-8;'
+    );
   });
   els.resetBlueprintBtn.addEventListener('click', () => {
     scanState.blueprint = createEmptyBlueprint();
@@ -1004,18 +1196,22 @@
   });
   els.stopBtn.addEventListener('click', async () => {
     automatorState.isStopped = true;
-    const tab = await getActiveTab();
+    const tab = await findSidaTabSilently();
     if (tab) chrome.tabs.sendMessage(tab.id, { type: 'ABORT_CURRENT_ROW' }).catch(() => {});
   });
   els.exportErrorsBtn.addEventListener('click', () => {
     if (!automatorState.errorRecords.length) return;
-    downloadCSVFile('sidadesk-excel-errors.csv', [...automatorState.headers, 'شماره ردیف', 'مرحله خطا', 'شرح خطا'], automatorState.errorRecords);
+    downloadCSVFile(
+      'sidadesk-excel-errors.csv',
+      [...automatorState.headers, 'شماره ردیف', 'مرحله خطا', 'شرح خطا'],
+      automatorState.errorRecords
+    );
   });
   els.pickerBtn.addEventListener('click', async () => {
     const tab = await checkActiveTabConnection();
     if (!tab) return;
     automatorState.pickerActive = !automatorState.pickerActive;
-    els.pickerBtn.textContent = automatorState.pickerActive ? '✖ لغو انتخاب المان (Esc)' : '🎯 انتخاب یک المان از صفحه';
+    els.pickerBtn.textContent = automatorState.pickerActive ? 'لغو انتخاب المان (Esc)' : 'انتخاب المان از صفحه';
     chrome.tabs.sendMessage(tab.id, { type: automatorState.pickerActive ? 'START_PICKER' : 'STOP_PICKER' }).catch(() => {});
   });
   els.copySelectorBtn.addEventListener('click', async () => {
@@ -1031,22 +1227,26 @@
       updateScannerUI();
     } else if (msg.type === 'PICKER_RESULT') {
       automatorState.pickerActive = false;
-      els.pickerBtn.textContent = '🎯 انتخاب یک المان از صفحه';
+      els.pickerBtn.textContent = 'انتخاب المان از صفحه';
       els.pickerResultBox.classList.remove('hidden');
       els.pickerMeta.textContent = `تگ: <${msg.tagName}> — ${msg.text || ''}`;
       els.pickerSelectorOutput.textContent = msg.selector;
     } else if (msg.type === 'PICKER_CANCELLED') {
       automatorState.pickerActive = false;
-      els.pickerBtn.textContent = '🎯 انتخاب یک المان از صفحه';
+      els.pickerBtn.textContent = 'انتخاب المان از صفحه';
     }
   });
 
-  chrome.storage.local.get([STORAGE_KEY_DELAY, STORAGE_KEY_BLUEPRINT], (res) => {
+  chrome.storage.local.get([STORAGE_KEY_DELAY, STORAGE_KEY_BLUEPRINT, STORAGE_KEY_ROLE], (res) => {
     if (res && typeof res[STORAGE_KEY_DELAY] === 'number') els.delayInput.value = String(res[STORAGE_KEY_DELAY]);
     if (res && res[STORAGE_KEY_BLUEPRINT]?.pages) scanState.blueprint = res[STORAGE_KEY_BLUEPRINT];
+    if (res && (res[STORAGE_KEY_ROLE] === 'teacher' || res[STORAGE_KEY_ROLE] === 'manager')) {
+      switchRole(res[STORAGE_KEY_ROLE]);
+    }
     updateScannerUI();
   });
 
+  syncGlobalDryRunUi();
   updateAutomatorUI();
   updateScannerUI();
   checkActiveTabConnection();

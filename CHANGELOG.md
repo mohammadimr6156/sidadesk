@@ -4,6 +4,26 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.7] - 2026-12-09
+### Changed
+- **Cleaner Main Workspace (Role Switch Moved Strictly to `⋮` Menu):** removed the middle role switcher bar from below the Sync Bar so primary tabs sit directly under the Sync Bar with zero visual clutter.
+- **2-State Role Toggle Switch (`مدیر / معلم`) Inside `⋮` Menu:** replaced the text switch item with a sleek pill toggle switch matching the top-left Dry-Run switch style (`مدیر` in blue ↔ `معلم` in teal), persisted across sessions.
+- Updated `VERSION`, `manifest.json`, `popup.html`, `styles.css`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v1.7`.
+
+## [v1.6] - 2026-12-09
+### Added
+- **Integrated Dual-Role Workspace (`مدیریت مدرسه` ↔ `پنل دبیر (ثبت نمره)`):** merged all Teacher score-entry & score-checking capabilities directly into **SidaDesk** via a clean top Role Switcher bar (and quick switch in the `⋮` menu), persisted in `chrome.storage.local`:
+  - **`ثبت نمرات` (`teacher-ui.js`, `score-engine.js`, `score-bridge.js`):** multi-class/course checklist with search, grade filter & tri-state master checkbox, period chips (`مستمر اول`..`شهریور`), strict integer 1–20 score generation (random with target average or fixed score), scope selector (`فقط بدون نمره` / `همه دانش‌آموزان فعال`), exact Sida `sumScore` & average preview, and safe `InserCourseScore` saving with automatic `FinalApprovalGrades` lock checks and preservation of absent/inactive/jari students.
+  - **`بررسی نمرات`:** teacher-scoped score error auditor with icon chips (`بدون نمره`, `نمره صفر`, `نمره اعشاری`), live stats, error table, and UTF-8 BOM Excel CSV export.
+- **Unified Top-Level Dry-Run Switch (`آزمایشی / ثبت واقعی`):** single switch in the top-left of the header controls dry-run vs. live mode across all mutating tabs in both Manager and Teacher roles, dynamically updating action button labels and colors and eliminating redundant per-tab dry-run checkboxes.
+- **Bottom Collapsible Live Log Drawer:** replaced the header log button and right-hand log sidebar with a sleek bottom collapsible drawer above the footer featuring a rotating chevron and unread badge.
+- **Modern `SD` Squircle Extension Icons:** regenerated `icons/icon16.png`, `icon48.png`, and `icon128.png` with a clean `#0d9488 → #0072ff` gradient squircle and crisp white `SD` monogram.
+
+### Changed
+- **Minimalist 3-Column Symmetric RTL Redesign:** aligned the header, light palette, typography, 2-sided Sync bar (`همگام‌سازی`), icon-driven error chips, and concise Persian labels to a unified clean design system using crisp stroke SVG icons everywhere (zero emojis).
+- **Silent Automatic Sida Tab Discovery:** removed the manual Sida tab selector dropdown and refresh button; SidaDesk automatically detects the open `sida.medu.ir` tab in both Side Panel and Full-Page modes.
+- Updated `content.js` (`SCORE_BRIDGE_CALL`), `Install-SidaDesk.bat`, `build-release.ps1`, `VERSION`, `manifest.json`, `popup.html`, `styles.css`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `unit-bridge.js`, `write-guard.js`, `README.md`, and `tests/test-runner.mjs` to `v1.6`.
+
 ## [v1.5] - 2026-12-09
 ### Fixed
 - **Eliminated Poodemani Score Audit Hangs (`unit-bridge.js`):** replaced hanging `dataService.post` calls in read-only Poodemani topic/score lookups with `$http.post(..., { timeout })` backed by a hard JS timeout race (`postHttpJson`), added `maxPages` and duplicate-page detection in `postKendoGrid`, and tightened `popupPoodemaniCourseTopic.js` URL extraction with an 8-second `AbortController` timeout.

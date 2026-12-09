@@ -3,816 +3,1161 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سیدا دسک — SidaDesk v1.5</title>
+  <title>سیدا دسک — v1.7</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-container">
-    <!-- Header -->
+    <!-- Minimalist 3-Column Symmetric RTL Header -->
     <header class="app-header">
-      <div class="header-top-row">
-        <div class="brand">
-          <div class="brand-icon" aria-hidden="true">SD</div>
-          <div class="brand-text">
-            <h1>سیدا دسک</h1>
-            <span class="subtitle">SidaDesk — میز کار هوشمند مدیریت سیدا</span>
-          </div>
-        </div>
-
-        <div class="header-actions">
-          <button id="openFullPageBtn" class="btn btn-sm btn-header-glass" type="button" title="باز کردن در تب تمام‌صفحه">
-            ⛶ صفحه کامل
+      <!-- Right (RTL): 3-Dot Menu & Compact Full-Page Icon -->
+      <div class="header-side header-side-right">
+        <div class="more-menu-wrap">
+          <button id="moreMenuBtn" class="btn-icon btn-glass" type="button" aria-haspopup="true" aria-expanded="false" title="منو">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
           </button>
-          <button id="toggleLogTopBtn" class="btn btn-sm btn-header-glass" type="button" title="نمایش یا پنهان کردن کادر گزارش زنده">
-            📋 گزارش <span id="logUnreadBadge" class="unread-dot hidden">0</span>
-          </button>
-
-          <!-- 3-Dot Overflow Menu -->
-          <div class="more-menu-wrap">
-            <button id="moreMenuBtn" class="btn btn-sm btn-header-glass btn-dots" type="button" aria-haspopup="true" aria-expanded="false" title="ابزارهای بیشتر و درباره">
-              ⋮
+          <div id="moreMenuDropdown" class="more-dropdown hidden" role="menu">
+            <label class="more-role-toggle is-manager" id="roleToggleLabel" for="roleToggleCheck" title="جابه‌جایی نقش بین مدیر و معلم">
+              <span class="more-role-info">
+                <span class="more-item-head">
+                  <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
+                  <span>تغییر نقش</span>
+                </span>
+                <span id="roleToggleSub" class="more-sub">مدیریت مدرسه</span>
+              </span>
+              <span class="role-pill-switch">
+                <input type="checkbox" id="roleToggleCheck" />
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span id="roleToggleText" class="role-switch-text">مدیر</span>
+              </span>
+            </label>
+            <div class="more-divider"></div>
+            <button class="more-item" role="menuitem" data-extra="scanner" type="button">
+              <span class="more-item-head">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                اسکنر ساختار سیدا
+              </span>
+              <span class="more-sub">فقط‌خواندنی (برای آپدیت‌های آینده)</span>
             </button>
-            <div id="moreMenuDropdown" class="more-dropdown hidden" role="menu">
-              <button class="more-item" role="menuitem" data-extra="scanner" type="button">
-                🔍 اسکنر ساختار سیدا <span class="more-sub">فقط‌خواندنی (برای تغییرات آینده)</span>
-              </button>
-              <button class="more-item" role="menuitem" data-extra="automator" type="button">
-                ⚡ اجرای فایل اکسل سفارشی <span class="more-sub">فرم‌های عمومی و Selector Picker</span>
-              </button>
-              <div class="more-divider"></div>
-              <button class="more-item" role="menuitem" data-extra="about" type="button">
-                ℹ️ درباره سیدا دسک <span class="more-sub">توسعه‌دهنده، ایمیل و گیت‌هاب</span>
-              </button>
-            </div>
+            <button class="more-item" role="menuitem" data-extra="automator" type="button">
+              <span class="more-item-head">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                اجرای اکسل سفارشی
+              </span>
+              <span class="more-sub">فرم‌های عمومی و انتخابگر المان</span>
+            </button>
+            <div class="more-divider"></div>
+            <button class="more-item" role="menuitem" data-extra="about" type="button">
+              <span class="more-item-head">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+                درباره سیدا دسک
+              </span>
+              <span class="more-sub">توسعه‌دهنده و حریم خصوصی</span>
+            </button>
           </div>
         </div>
+
+        <button id="openFullPageBtn" class="btn-icon btn-glass" type="button" title="نمای تمام‌صفحه">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
       </div>
 
-      <div class="header-badges">
-        <div class="header-left-group">
-          <span class="badge version-badge">v1.5</span>
-          <span id="connectionStatus" class="status-pill status-checking">در حال بررسی تب...</span>
+      <!-- Center: SD Monogram + Title + Version + Subtitle + Connection Pill -->
+      <div class="header-center">
+        <div class="brand-row">
+          <span class="brand-monogram" aria-hidden="true">SD</span>
+          <h1 class="brand-wordmark">سیدا دسک</h1>
+          <span class="version-pill">v1.7</span>
         </div>
-        <div id="fullPageTabBar" class="full-tab-bar hidden">
-          <select id="sidaTabSelector" aria-label="انتخاب تب سیدا"></select>
-          <button id="refreshSidaTabsBtn" class="btn btn-xs btn-header-glass" type="button" title="جستجوی مجدد تب سیدا">🔄</button>
-        </div>
+        <p class="brand-subtitle">میز کار یکپارچه مدیریت و ثبت نمره سیدا</p>
+        <span id="connectionStatus" class="status-pill status-checking">
+          <span class="status-dot"></span>
+          <span id="connectionStatusText">در حال بررسی...</span>
+        </span>
+      </div>
+
+      <!-- Left (RTL): Unified Global Dry-Run Switch -->
+      <div class="header-side header-side-left">
+        <label class="dryrun-switch is-dryrun" id="dryRunSwitchLabel" for="globalDryRunCheck" title="حالت آزمایشی: شبیه‌سازی امن روی تمام تب‌ها؛ بدون ثبت واقعی در سیدا">
+          <input type="checkbox" id="globalDryRunCheck" checked />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span id="dryRunSwitchText" class="switch-text">آزمایشی</span>
+        </label>
       </div>
     </header>
 
-    <!-- Single Unified School Data Loader Bar -->
-    <section class="global-loader-bar">
-      <button id="globalLoadSchoolBtn" class="btn btn-primary" type="button">
-        🔄 بارگذاری اطلاعات مدرسه از سیدا
-      </button>
-      <div class="global-school-meta">
-        <strong id="globalSchoolTitle">اطلاعات هنوز بارگذاری نشده است</strong>
-        <span id="globalSchoolCounts" class="muted-text">برای شروع روی دکمه بارگذاری کلیک کنید</span>
+    <!-- Balanced Profile/School & Sync Strip -->
+    <section class="sync-bar">
+      <div class="sync-profile">
+        <div id="syncBarAvatar" class="profile-avatar" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+        </div>
+        <div class="profile-info">
+          <div class="profile-top-row">
+            <strong id="globalSchoolTitle">آماده همگام‌سازی</strong>
+            <span id="globalYearBadge" class="meta-chip hidden"></span>
+          </div>
+          <span id="globalSchoolCounts" class="profile-sub">برای دریافت اطلاعات مدرسه روی همگام‌سازی بزنید</span>
+        </div>
       </div>
+
+      <button id="globalLoadSchoolBtn" class="btn btn-primary btn-sync" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.3 6.36L3 16m0-4a9 9 0 0 1 15.3-6.36L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>
+        <span id="globalLoadBtnText">همگام‌سازی</span>
+      </button>
     </section>
 
-    <!-- 6 Primary Workflow Tabs -->
-    <nav class="mode-tabs mode-tabs-6" role="tablist" aria-label="منوهای اصلی سیدا دسک">
-      <button id="tabBtnClassCourses" class="tab-btn active" role="tab" aria-selected="true" data-tab="classCourses">
-        📚 تعریف دروس
+    <!-- Manager Mode: 6 Primary Workflow Tabs -->
+    <nav id="managerTabsNav" class="mode-tabs mode-tabs-6" role="tablist" aria-label="منوهای مدیریت مدرسه">
+      <button id="tabBtnClassCourses" class="tab-btn active" role="tab" aria-selected="true" data-tab="classCourses" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>تعریف دروس</span>
       </button>
-      <button id="tabBtnTeachers" class="tab-btn" role="tab" aria-selected="false" data-tab="teachers">
-        👨‍🏫 تخصیص معلم
+      <button id="tabBtnTeachers" class="tab-btn" role="tab" aria-selected="false" data-tab="teachers" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>تخصیص معلم</span>
       </button>
-      <button id="tabBtnSmartUnit" class="tab-btn" role="tab" aria-selected="false" data-tab="smartUnit">
-        ✨ انتخاب واحد هوشمند
+      <button id="tabBtnSmartUnit" class="tab-btn" role="tab" aria-selected="false" data-tab="smartUnit" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+        <span>انتخاب واحد</span>
       </button>
-      <button id="tabBtnManageCourse" class="tab-btn" role="tab" aria-selected="false" data-tab="manageCourse">
-        🗑️ حذف و ویرایش درس
+      <button id="tabBtnManageCourse" class="tab-btn" role="tab" aria-selected="false" data-tab="manageCourse" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <span>حذف و ویرایش</span>
       </button>
-      <button id="tabBtnScores" class="tab-btn" role="tab" aria-selected="false" data-tab="scores">
-        📊 کنترل نمرات
+      <button id="tabBtnScores" class="tab-btn" role="tab" aria-selected="false" data-tab="scores" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>کنترل نمرات</span>
       </button>
-      <button id="tabBtnHealth" class="tab-btn" role="tab" aria-selected="false" data-tab="health">
-        🩺 وضعیت مدرسه
+      <button id="tabBtnHealth" class="tab-btn" role="tab" aria-selected="false" data-tab="health" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>وضعیت مدرسه</span>
       </button>
     </nav>
 
-    <!-- Secondary View Back Strip (only shown when an item from ⋮ menu is active) -->
+    <!-- Teacher Mode: 2 Primary Tabs -->
+    <nav id="teacherTabsNav" class="mode-tabs mode-tabs-teacher hidden" role="tablist" aria-label="منوهای پنل دبیر">
+      <button id="tabBtnTeacherEntry" class="tab-btn active" role="tab" aria-selected="true" data-tab="teacherEntry" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>ثبت نمرات</span>
+      </button>
+      <button id="tabBtnTeacherCheck" class="tab-btn" role="tab" aria-selected="false" data-tab="teacherCheck" type="button">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>بررسی نمرات</span>
+      </button>
+    </nav>
+
+    <!-- Secondary View Back Strip (when an item from ⋮ menu is open) -->
     <div id="extraViewBanner" class="extra-view-banner hidden">
       <span id="extraViewTitle"></span>
-      <button id="extraViewBackBtn" class="btn btn-xs btn-ghost" type="button">← بازگشت به منوی اصلی</button>
+      <button id="extraViewBackBtn" class="btn btn-xs btn-ghost" type="button">بازگشت</button>
     </div>
 
-    <!-- Main Layout Grid -->
-    <div id="workspaceGrid" class="workspace-grid log-collapsed">
-      <div class="workspace-main">
+    <!-- Main Workspace -->
+    <main class="workspace-main">
 
-        <!-- ================= TAB 1: تعریف دروس کلاس ================= -->
-        <div id="tabPanelClassCourses" class="tab-panel">
-          <div class="guide-box">
-            <strong>💡 کاربرد این بخش:</strong>
-            یک کلاس را انتخاب کنید تا تمام دروس مصوب آن پایه و رشته بیاید. با تیک زدن، دروس را یک‌جا تعریف کنید و دروس <strong>بدون دانش‌آموز</strong> را در صورت نیاز حذف نمایید. (حذف دروس دارای دانش‌آموز برای امنیت بیشتر در تب «🗑️ حذف و ویرایش درس» انجام می‌شود.)
-          </div>
+      <!-- =================================================================== -->
+      <!-- MANAGER ROLE PANELS (6 TABS)                                        -->
+      <!-- =================================================================== -->
 
-          <section class="card">
-            <div class="card-header">
-              <h2>تعریف و مدیریت گروهی دروس اولیه کلاس</h2>
-              <span id="csDiffBadge" class="state-badge state-idle">بدون تغییر</span>
-            </div>
-
-            <div class="form-field">
-              <label for="csClassSelect">انتخاب کلاس:</label>
-              <select id="csClassSelect" class="select-full" disabled>
-                <option value="">-- ابتدا اطلاعات مدرسه را از بالا بارگذاری کنید --</option>
-              </select>
-            </div>
-
-            <div id="csWorkspace" class="unit-block hidden">
-              <div id="csClassMeta" class="info-strip"></div>
-
-              <div class="filter-grid">
-                <div class="form-field">
-                  <label for="csGroupTypeSelect">نوع گروه (برای دروس جدید):</label>
-                  <select id="csGroupTypeSelect" class="select-full">
-                    <option value="1">عادی (1)</option>
-                    <option value="2">جبرانی / غیرحضوری (2)</option>
-                    <option value="7">سایر (7)</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="csGroupCodeInput">شماره گروه:</label>
-                  <input type="text" id="csGroupCodeInput" class="text-input" style="direction:ltr;text-align:center;" />
-                </div>
-              </div>
-
-              <input type="text" id="csCourseSearch" class="text-input" placeholder="جستجو در نام یا کد درس..." />
-
-              <div class="check-table-wrap">
-                <div class="check-header-row">
-                  <label class="master-check-label">
-                    <input type="checkbox" id="csMasterCheck" />
-                    <span>نام درس و وضعیت تعریف</span>
-                  </label>
-                  <div class="header-right-tools">
-                    <span id="csCountBadge" class="count-badge">0 درس</span>
-                    <button id="csResetBtn" class="btn btn-xs btn-ghost" type="button">بازگردانی به فعلی</button>
-                  </div>
-                </div>
-                <div id="csCourseChecklist" class="checklist-box checklist-box-lg"></div>
-              </div>
-
-              <label class="dry-run-toggle" for="csDryRunCheck">
-                <input type="checkbox" id="csDryRunCheck" checked />
-                <span><strong>🛡️ حالت آزمایشی (Dry-Run)</strong> — فقط شبیه‌سازی؛ بدون ایجاد یا حذف واقعی در سیدا</span>
-              </label>
-
-              <div class="action-btn-row">
-                <button id="csApplyBtn" class="btn btn-primary" style="flex:1;" disabled>💾 ثبت تغییرات دروس این کلاس</button>
-                <button id="csCancelBtn" class="btn btn-ghost" type="button">انصراف</button>
-              </div>
-            </div>
-          </section>
+      <!-- TAB 1: تعریف دروس کلاس -->
+      <div id="tabPanelClassCourses" class="tab-panel">
+        <div class="guide-box">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>کلاس را انتخاب کنید تا دروس مصوب نمایش داده شود؛ دروس را گروهی تعریف یا موارد <strong>بدون دانش‌آموز</strong> را حذف کنید.</span>
         </div>
 
-        <!-- ================= TAB 2: تخصیص معلم ================= -->
-        <div id="tabPanelTeachers" class="tab-panel hidden">
-          <div class="guide-box">
-            <strong>💡 کاربرد این بخش:</strong>
-            نام دبیر را جستجو و انتخاب کنید تا تمام دروس فعلی او و دروس <strong>بدون دبیر</strong> نمایش داده شوند. با تیک زدن، درس‌ها را گروهی به او تخصیص دهید یا با فعال کردن «نمایش همه دروس» درسی را از دبیر دیگر به او منتقل کنید.
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              تعریف دروس کلاس
+            </h2>
+            <span id="csDiffBadge" class="state-badge state-idle">بدون تغییر</span>
           </div>
 
-          <section class="card">
-            <div class="card-header">
-              <h2>تخصیص و مدیریت دروس هر دبیر</h2>
-              <span id="tcDiffBadge" class="state-badge state-idle">بدون تغییر</span>
-            </div>
+          <div class="form-field">
+            <label for="csClassSelect">کلاس</label>
+            <select id="csClassSelect" class="select-full" disabled>
+              <option value="">ابتدا روی «همگام‌سازی» بزنید</option>
+            </select>
+          </div>
 
-            <div class="filter-grid">
-              <input type="text" id="tcTeacherSearch" class="text-input" placeholder="جستجوی نام یا کد پرسنلی دبیر..." />
-              <select id="tcTeacherSelect" class="select-full" disabled>
-                <option value="">-- ابتدا اطلاعات مدرسه را بارگذاری کنید --</option>
-              </select>
-            </div>
+          <div id="csWorkspace" class="unit-block hidden">
+            <div id="csClassMeta" class="info-strip"></div>
 
-            <div id="tcWorkspace" class="unit-block hidden">
-              <div id="tcTeacherMeta" class="info-strip"></div>
-
-              <div class="filter-grid">
-                <input type="text" id="tcCourseSearch" class="text-input" placeholder="جستجوی درس (مثلاً: ریاضی)..." />
-                <select id="tcClassFilter" aria-label="فیلتر کلاس">
-                  <option value="">همه کلاس‌ها</option>
+            <div class="filter-grid-even">
+              <div class="form-field">
+                <label for="csGroupTypeSelect">نوع گروه</label>
+                <select id="csGroupTypeSelect" class="select-full">
+                  <option value="1">عادی (1)</option>
+                  <option value="2">جبرانی / غیرحضوری (2)</option>
+                  <option value="7">سایر (7)</option>
                 </select>
               </div>
-
-              <label class="inline-check" style="padding: 6px 9px;">
-                <input type="checkbox" id="tcShowAllCoursesCheck" />
-                <span>نمایش همه دروس مدرسه (شامل دروس دارای دبیر دیگر برای انتقال مستقیم)</span>
-              </label>
-
-              <div class="check-table-wrap">
-                <div class="check-header-row">
-                  <label class="master-check-label">
-                    <input type="checkbox" id="tcMasterCheck" />
-                    <span>درس، کلاس و وضعیت دبیر</span>
-                  </label>
-                  <div class="header-right-tools">
-                    <span id="tcAssignedCountBadge" class="count-badge">0 درس</span>
-                    <button id="tcResetBtn" class="btn btn-xs btn-ghost" type="button">بازگردانی</button>
-                  </div>
-                </div>
-                <div id="tcCourseChecklist" class="checklist-box checklist-box-lg"></div>
-              </div>
-
-              <label class="dry-run-toggle" for="tcDryRunCheck">
-                <input type="checkbox" id="tcDryRunCheck" checked />
-                <span><strong>🛡️ حالت آزمایشی (Dry-Run)</strong> — شبیه‌سازی تخصیص/انتقال/سلب بدون ثبت واقعی</span>
-              </label>
-
-              <div class="action-btn-row">
-                <button id="tcApplyBtn" class="btn btn-primary" style="flex:1;" disabled>💾 ثبت تغییرات دبیر</button>
-                <button id="tcCancelBtn" class="btn btn-ghost" type="button">انصراف</button>
+              <div class="form-field">
+                <label for="csGroupCodeInput">شماره گروه</label>
+                <input type="text" id="csGroupCodeInput" class="text-input num-input" />
               </div>
             </div>
-          </section>
-        </div>
 
-        <!-- ================= TAB 3: انتخاب واحد هوشمند (۱۰۰٪ امن بدون حذف نمره) ================= -->
-        <div id="tabPanelSmartUnit" class="tab-panel hidden">
-          <div class="guide-box guide-box-success">
-            <strong>💡 کاربرد این بخش (۱۰۰٪ امن — بدون پریدن نمرات!):</strong>
-            برخلاف انتخاب واحد اتوماتیک سیدا، این ابزار <strong>هیچ درس یا نمره قبلی دانش‌آموزان را پاک نمی‌کند</strong>. فقط کلاس‌ها را انتخاب کنید تا برای تک‌تک دانش‌آموزان آن کلاس‌ها، دروس جدید یا جاافتاده کلاس را به انتخاب واحدشان <strong>اضافه</strong> کند!
-          </div>
+            <input type="text" id="csCourseSearch" class="text-input" placeholder="جستجوی نام یا کد درس..." />
 
-          <section class="card">
-            <div class="card-header">
-              <h2>تکمیل انتخاب واحد هوشمند کلاس‌ها</h2>
-              <span id="suStateBadge" class="state-badge state-idle">آماده</span>
-            </div>
-
-            <div class="filter-grid">
-              <select id="suGradeFilter" aria-label="فیلتر پایه">
-                <option value="">همه پایه‌ها</option>
-              </select>
-              <input type="text" id="suClassSearch" class="text-input" placeholder="جستجو در نام کلاس یا رشته..." />
-            </div>
-
-            <div class="check-table-wrap" style="margin-top: 8px;">
+            <div class="check-table-wrap">
               <div class="check-header-row">
                 <label class="master-check-label">
-                  <input type="checkbox" id="suMasterCheck" />
-                  <span>کلاس‌ها (پایه، رشته و کد)</span>
+                  <input type="checkbox" id="csMasterCheck" />
+                  <span>انتخاب همه</span>
                 </label>
-                <span id="suSelectedClassesBadge" class="count-badge">0 کلاس</span>
+                <div class="header-right-tools">
+                  <span id="csCountBadge" class="count-badge">0 درس</span>
+                  <button id="csResetBtn" class="btn btn-xs btn-ghost" type="button">بازنشانی</button>
+                </div>
               </div>
-              <div id="suClassChecklist" class="checklist-box checklist-box-lg">
-                <div class="helper-note" style="text-align:center;padding:14px;">ابتدا روی «بارگذاری اطلاعات مدرسه از سیدا» کلیک کنید.</div>
-              </div>
+              <div id="csCourseChecklist" class="checklist-box checklist-box-lg"></div>
             </div>
 
-            <label class="dry-run-toggle" for="suDryRunCheck">
-              <input type="checkbox" id="suDryRunCheck" checked />
-              <span><strong>🛡️ حالت آزمایشی (Dry-Run)</strong> — بررسی و نمایش دروس جاافتاده هر دانش‌آموز بدون ثبت واقعی</span>
-            </label>
-
-            <div class="setting-row" style="margin-top: 8px;">
-              <label for="suDelayInput">تأخیر بین هر دانش‌آموز (ms):</label>
-              <div class="input-with-unit">
-                <input type="number" id="suDelayInput" min="300" max="15000" step="100" value="1200" />
-                <span class="unit">ms</span>
-              </div>
-            </div>
-
-            <div class="controls-grid">
-              <button id="suStartBtn" class="btn btn-primary" disabled>✨ شروع تکمیل هوشمند</button>
-              <button id="suPauseBtn" class="btn btn-warning" disabled>⏸ توقف موقت</button>
-              <button id="suStopBtn" class="btn btn-danger" disabled>⏹ لغو</button>
-            </div>
-
-            <div class="unit-progress-wrap">
-              <div class="card-header" style="margin-bottom: 5px;">
-                <span class="preview-label">پیشرفت انتخاب واحد هوشمند</span>
-                <span id="suProgressPercent" class="progress-percent">0%</span>
-              </div>
-              <div class="progress-track">
-                <div id="suProgressFill" class="progress-fill"></div>
-              </div>
-              <div class="stats-grid">
-                <div class="stat-box"><span class="stat-label">کل</span><strong id="suStatTotal" class="stat-value">0</strong></div>
-                <div class="stat-box stat-success"><span class="stat-label">تکمیل شد</span><strong id="suStatAdded" class="stat-value">0</strong></div>
-                <div class="stat-box"><span class="stat-label">از قبل کامل</span><strong id="suStatSkipped" class="stat-value">0</strong></div>
-                <div class="stat-box stat-error"><span class="stat-label">خطا</span><strong id="suStatError" class="stat-value">0</strong></div>
-              </div>
-              <button id="suExportErrorsBtn" class="btn btn-sm btn-outline-danger btn-full" style="margin-top: 8px;" disabled>
-                ⬇ دانلود گزارش خطاها (CSV)
+            <div class="action-btn-row">
+              <button id="csApplyBtn" class="btn btn-amber" style="flex:1;" disabled type="button">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+                <span id="csApplyBtnText">شبیه‌سازی تغییرات دروس</span>
               </button>
+              <button id="csCancelBtn" class="btn btn-ghost" type="button">انصراف</button>
             </div>
-          </section>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: تخصیص معلم -->
+      <div id="tabPanelTeachers" class="tab-panel hidden">
+        <div class="guide-box">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>دبیر را انتخاب کنید تا دروس او و دروس <strong>بدون دبیر</strong> نمایش داده شود؛ برای انتقال از دبیر دیگر، نمایش همه دروس را بزنید.</span>
         </div>
 
-        <!-- ================= TAB 4: حذف و ویرایش یک درس ================= -->
-        <div id="tabPanelManageCourse" class="tab-panel hidden">
-          <div class="guide-box guide-box-warn">
-            <strong>💡 کاربرد این بخش:</strong>
-            از لیست تمام دروس مدرسه، درس مورد نظر را جستجو یا فیلتر کنید تا ببینید چه دانش‌آموزانی آن را دارند (و آیا نمره ثبت شده یا نه). می‌توانید تیک افراد دلخواه را بزنید/بردارید یا با یک کلیک <strong>درس اشتباهی را از همه دانش‌آموزان و لیست کلاس حذف کنید</strong>.
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              تخصیص دروس به دبیر
+            </h2>
+            <span id="tcDiffBadge" class="state-badge state-idle">بدون تغییر</span>
           </div>
 
-          <section class="card">
-            <div class="card-header">
-              <h2>مدیریت انتخاب واحد و حذف کامل یک درس</h2>
-              <span id="ccDiffBadge" class="state-badge state-idle">بدون تغییر</span>
-            </div>
+          <div class="filter-grid-even">
+            <input type="text" id="tcTeacherSearch" class="text-input" placeholder="جستجوی نام یا کد پرسنلی دبیر..." />
+            <select id="tcTeacherSelect" class="select-full" disabled>
+              <option value="">ابتدا روی «همگام‌سازی» بزنید</option>
+            </select>
+          </div>
 
-            <div class="filter-grid-3">
-              <select id="ccGradeFilter" aria-label="فیلتر پایه">
-                <option value="">همه پایه‌ها</option>
-              </select>
-              <select id="ccMajorFilter" aria-label="فیلتر رشته">
-                <option value="">همه رشته‌ها</option>
-              </select>
-              <select id="ccClassSelect" aria-label="فیلتر کلاس">
+          <div id="tcWorkspace" class="unit-block hidden">
+            <div id="tcTeacherMeta" class="info-strip"></div>
+
+            <div class="filter-grid">
+              <input type="text" id="tcCourseSearch" class="text-input" placeholder="جستجوی نام یا کد درس..." />
+              <select id="tcClassFilter" class="select-full" aria-label="فیلتر کلاس">
                 <option value="">همه کلاس‌ها</option>
               </select>
             </div>
-            <input type="text" id="ccCourseSearch" class="text-input" style="margin-top: 6px;" placeholder="جستجوی نام درس یا کد درس (مثلاً: ریاضی ۱)..." />
 
-            <div class="form-field" style="margin-top: 7px;">
-              <label for="ccCourseGroupSelect">انتخاب درس‌گروه (<span id="ccMatchingCourseCount">0</span> مورد):</label>
-              <select id="ccCourseGroupSelect" class="select-full" disabled>
-                <option value="">-- ابتدا اطلاعات مدرسه را بارگذاری کنید --</option>
+            <label class="inline-check">
+              <input type="checkbox" id="tcShowAllCoursesCheck" />
+              <span>نمایش همه دروس مدرسه (شامل انتقال از دبیر دیگر)</span>
+            </label>
+
+            <div class="check-table-wrap">
+              <div class="check-header-row">
+                <label class="master-check-label">
+                  <input type="checkbox" id="tcMasterCheck" />
+                  <span>انتخاب همه</span>
+                </label>
+                <div class="header-right-tools">
+                  <span id="tcAssignedCountBadge" class="count-badge">0 درس</span>
+                  <button id="tcResetBtn" class="btn btn-xs btn-ghost" type="button">بازنشانی</button>
+                </div>
+              </div>
+              <div id="tcCourseChecklist" class="checklist-box checklist-box-lg"></div>
+            </div>
+
+            <div class="action-btn-row">
+              <button id="tcApplyBtn" class="btn btn-amber" style="flex:1;" disabled type="button">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+                <span id="tcApplyBtnText">شبیه‌سازی تغییرات دبیر</span>
+              </button>
+              <button id="tcCancelBtn" class="btn btn-ghost" type="button">انصراف</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 3: انتخاب واحد هوشمند -->
+      <div id="tabPanelSmartUnit" class="tab-panel hidden">
+        <div class="guide-box guide-box-success">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span><strong>۱۰۰٪ افزایشی و بدون حذف نمره:</strong> تنها دروس جاافتاده هر کلاس را به انتخاب واحد دانش‌آموزان اضافه می‌کند.</span>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+              انتخاب واحد هوشمند کلاس‌ها
+            </h2>
+            <span id="suStateBadge" class="state-badge state-idle">آماده</span>
+          </div>
+
+          <div class="filter-grid">
+            <input type="text" id="suClassSearch" class="text-input" placeholder="جستجوی کلاس یا رشته..." />
+            <select id="suGradeFilter" class="select-full" aria-label="فیلتر پایه">
+              <option value="">همه پایه‌ها</option>
+            </select>
+          </div>
+
+          <div class="check-table-wrap">
+            <div class="check-header-row">
+              <label class="master-check-label">
+                <input type="checkbox" id="suMasterCheck" />
+                <span>انتخاب همه</span>
+              </label>
+              <span id="suSelectedClassesBadge" class="count-badge">0 کلاس</span>
+            </div>
+            <div id="suClassChecklist" class="checklist-box checklist-box-lg">
+              <div class="empty-list">ابتدا روی «همگام‌سازی» بزنید.</div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <label for="suDelayInput">تأخیر بین هر دانش‌آموز</label>
+            <div class="input-with-unit">
+              <input type="number" id="suDelayInput" min="300" max="15000" step="100" value="1200" />
+              <span class="unit">ms</span>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <button id="suStartBtn" class="btn btn-amber" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+              <span id="suStartBtnText">شبیه‌سازی تکمیل</span>
+            </button>
+            <button id="suPauseBtn" class="btn btn-secondary" disabled type="button">توقف موقت</button>
+            <button id="suStopBtn" class="btn btn-danger" disabled type="button">لغو</button>
+          </div>
+
+          <div class="unit-progress-wrap">
+            <div class="progress-top">
+              <span class="preview-label">پیشرفت</span>
+              <span id="suProgressPercent" class="progress-percent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="suProgressFill" class="progress-fill"></div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box"><span class="stat-label">کل</span><strong id="suStatTotal" class="stat-value">0</strong></div>
+              <div class="stat-box stat-success"><span class="stat-label">تکمیل شد</span><strong id="suStatAdded" class="stat-value">0</strong></div>
+              <div class="stat-box"><span class="stat-label">کامل قبلی</span><strong id="suStatSkipped" class="stat-value">0</strong></div>
+              <div class="stat-box stat-error"><span class="stat-label">خطا</span><strong id="suStatError" class="stat-value">0</strong></div>
+            </div>
+            <button id="suExportErrorsBtn" class="btn btn-sm btn-outline-danger btn-full" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>دانلود خطاها (CSV)</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 4: حذف و ویرایش درس -->
+      <div id="tabPanelManageCourse" class="tab-panel hidden">
+        <div class="guide-box guide-box-warn">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <span>درس‌گروه را انتخاب کنید تا دانش‌آموزان و وضعیت نمره دیده شود؛ می‌توانید نفرات را تغییر دهید یا درس را کامل حذف کنید.</span>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              حذف و ویرایش درس‌گروه
+            </h2>
+            <span id="ccDiffBadge" class="state-badge state-idle">بدون تغییر</span>
+          </div>
+
+          <div class="filter-grid-3">
+            <select id="ccGradeFilter" aria-label="فیلتر پایه"><option value="">همه پایه‌ها</option></select>
+            <select id="ccMajorFilter" aria-label="فیلتر رشته"><option value="">همه رشته‌ها</option></select>
+            <select id="ccClassSelect" aria-label="فیلتر کلاس"><option value="">همه کلاس‌ها</option></select>
+          </div>
+          <input type="text" id="ccCourseSearch" class="text-input" placeholder="جستجوی نام یا کد درس..." />
+
+          <div class="form-field">
+            <label for="ccCourseGroupSelect">درس‌گروه (<span id="ccMatchingCourseCount">0</span> مورد)</label>
+            <select id="ccCourseGroupSelect" class="select-full" disabled>
+              <option value="">ابتدا روی «همگام‌سازی» بزنید</option>
+            </select>
+          </div>
+
+          <div id="ccDetailsBox" class="unit-block hidden">
+            <div id="ccCourseMeta" class="info-strip"></div>
+            <div id="ccScoredWarningBanner" class="alert alert-danger hidden"></div>
+
+            <div class="filter-grid">
+              <input type="text" id="ccStudentSearch" class="text-input" placeholder="جستجوی نام یا کد دانش‌آموز..." />
+              <select id="ccScopeSelect" class="select-full" aria-label="دامنه دانش‌آموزان">
+                <option value="class">کلاس این درس</option>
+                <option value="gradeMajor">پایه و رشته</option>
+                <option value="all">کل مدرسه</option>
               </select>
             </div>
 
-            <div id="ccDetailsBox" class="unit-block hidden">
-              <div id="ccCourseMeta" class="info-strip"></div>
-              <div id="ccScoredWarningBanner" class="alert alert-danger hidden"></div>
-
-              <div class="filter-grid">
-                <select id="ccScopeSelect" aria-label="دامنه دانش‌آموزان">
-                  <option value="class">فقط دانش‌آموزان کلاس این درس</option>
-                  <option value="gradeMajor">همه دانش‌آموزان این پایه و رشته</option>
-                  <option value="all">همه دانش‌آموزان مدرسه</option>
-                </select>
-                <input type="text" id="ccStudentSearch" class="text-input" placeholder="جستجوی نام یا کد دانش‌آموز..." />
-              </div>
-
-              <div class="check-table-wrap">
-                <div class="check-header-row">
-                  <label class="master-check-label">
-                    <input type="checkbox" id="ccMasterCheck" />
-                    <span>نام دانش‌آموز و وضعیت درس/نمره</span>
-                  </label>
-                  <div class="header-right-tools">
-                    <span id="ccEnrolledStats" class="count-badge">0 تیک</span>
-                    <button id="ccResetOriginalBtn" class="btn btn-xs btn-ghost" type="button">بازگردانی</button>
-                  </div>
-                </div>
-                <div id="ccStudentChecklist" class="checklist-box checklist-box-lg"></div>
-              </div>
-
-              <label class="dry-run-toggle" for="ccDryRunCheck">
-                <input type="checkbox" id="ccDryRunCheck" checked />
-                <span><strong>🛡️ حالت آزمایشی (Dry-Run)</strong> — نمایش دقیق تغییرات؛ بدون تغییر واقعی در سیدا</span>
-              </label>
-
-              <div class="setting-row" style="margin-top: 6px;">
-                <label for="ccDelayInput">تأخیر بین هر دانش‌آموز (ms):</label>
-                <div class="input-with-unit">
-                  <input type="number" id="ccDelayInput" min="300" max="15000" step="100" value="1200" />
-                  <span class="unit">ms</span>
+            <div class="check-table-wrap">
+              <div class="check-header-row">
+                <label class="master-check-label">
+                  <input type="checkbox" id="ccMasterCheck" />
+                  <span>انتخاب همه</span>
+                </label>
+                <div class="header-right-tools">
+                  <span id="ccEnrolledStats" class="count-badge">0 تیک</span>
+                  <button id="ccResetOriginalBtn" class="btn btn-xs btn-ghost" type="button">بازنشانی</button>
                 </div>
               </div>
-
-              <div class="controls-grid">
-                <button id="ccApplyBtn" class="btn btn-primary" disabled>💾 ثبت تغییرات روی این درس</button>
-                <button id="ccPauseBtn" class="btn btn-warning" disabled>⏸ توقف موقت</button>
-                <button id="ccStopBtn" class="btn btn-danger" disabled>⏹ لغو</button>
-              </div>
-
-              <div class="progress-track" style="margin-top: 8px; margin-bottom: 4px;">
-                <div id="ccProgressFill" class="progress-fill"></div>
-              </div>
-
-              <div class="danger-zone-box">
-                <div class="danger-zone-text">
-                  <strong>حذف کامل این درس از کل کلاس:</strong>
-                  ابتدا این درس را از تمام دانش‌آموزان ثبت‌شده (غیرنهایی) حذف می‌کند و بلافاصله خود درس‌گروه را از لیست کلاس پاک می‌نماید.
-                </div>
-                <button id="ccForceDeleteGroupBtn" class="btn btn-sm btn-outline-danger btn-full" type="button">
-                  🗑️ حذف این درس از همه دانش‌آموزان و حذف کامل درس‌گروه
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- ================= TAB 5: کنترل نمرات (فقط‌خواندنی: غیرپودمانی و پودمانی مجزا) ================= -->
-        <div id="tabPanelScores" class="tab-panel hidden">
-          <div class="guide-box">
-            <strong>💡 کاربرد این بخش (فقط‌خواندنی):</strong>
-            کنترل نمرات به دو بخش کاملاً مجزای <strong>📝 نمرات غیرپودمانی</strong> و <strong>🧩 نمرات پودمانی</strong> تقسیم شده است. دروس پودمانی به‌طور مستقیم از لیست رسمی سیدا تفکیک می‌شوند و دانش‌آموزان غایب، معاف، غیرفعال و قبولی دوره‌های قبل به‌صورت خودکار مستثنی می‌گردند تا هیچ خطای اشتباهی گزارش نشود.
-          </div>
-
-          <div class="sub-tabs" style="grid-template-columns: 1fr 1fr;" role="tablist" aria-label="تفکیک کنترل نمرات">
-            <button id="subTabScoreNonPoodBtn" class="sub-tab-btn active" type="button" role="tab" aria-selected="true">
-              📝 نمرات غیرپودمانی
-            </button>
-            <button id="subTabScorePoodBtn" class="sub-tab-btn" type="button" role="tab" aria-selected="false">
-              🧩 نمرات پودمانی
-            </button>
-          </div>
-
-          <!-- Sub-Panel 5A: نمرات غیرپودمانی -->
-          <section id="subPanelScoreNonPood" class="card">
-            <div class="card-header">
-              <h2>بازرسی نمرات دروس غیرپودمانی</h2>
-              <span id="scStateBadge" class="state-badge state-idle">آماده بررسی</span>
-            </div>
-
-            <div class="audit-group-box">
-              <div class="audit-group-title">۱. دوره مورد بررسی (دروس عادی و غیرپودمانی):</div>
-              <div class="audit-checks-row">
-                <label class="pill-check"><input type="checkbox" id="scPeriodM1" checked /> <span>مستمر اول</span></label>
-                <label class="pill-check"><input type="checkbox" id="scPeriodT1" /> <span>ترم اول</span></label>
-                <label class="pill-check"><input type="checkbox" id="scPeriodM2" /> <span>مستمر دوم</span></label>
-                <label class="pill-check"><input type="checkbox" id="scPeriodT2" /> <span>ترم دوم</span></label>
-              </div>
-            </div>
-
-            <div class="audit-group-box" style="margin-top: 8px;">
-              <div class="audit-group-title">۲. نوع خطاهای مورد بررسی:</div>
-              <div class="audit-checks-row">
-                <label class="pill-check"><input type="checkbox" id="scErrMissing" checked /> <span>عدم ثبت نمره</span></label>
-                <label class="pill-check"><input type="checkbox" id="scErrZero" checked /> <span>نمره صفر (0)</span></label>
-                <label class="pill-check"><input type="checkbox" id="scErrDecimal" checked /> <span>نمره اعشاری (غیرصحیح)</span></label>
-              </div>
-              <div class="form-field" style="margin-top: 7px;">
-                <select id="scClassFilterSelect" class="select-full" aria-label="محدوده کلاس غیرپودمانی">
-                  <option value="">کل مدرسه (همه کلاس‌ها)</option>
-                </select>
-              </div>
-              <input
-                type="text"
-                id="scNoContinuousKeywordsInput"
-                class="text-input"
-                style="margin-top: 6px;"
-                value="تربیت بدنی، انضباط، ورزش، کارآموزی"
-                title="دروسی که مستمر ندارند و با کاما جدا شده‌اند"
-                placeholder="دروس بدون مستمر (با کاما جدا کنید)..."
-              />
-              <p class="helper-note" style="margin-top: 3px;">
-                دروس پودمانی خودکار از این بخش حذف می‌شوند؛ همچنین دروس بدون مستمر (هم از قوانین داخلی سیدا و هم از لیست بالا) هنگام بررسی مستمر اول و دوم کنار گذاشته می‌شوند.
-              </p>
-            </div>
-
-            <div class="controls-grid" style="grid-template-columns: 1.6fr 0.8fr;">
-              <button id="scStartBtn" class="btn btn-primary" disabled>🔍 شروع بررسی نمرات غیرپودمانی</button>
-              <button id="scStopBtn" class="btn btn-danger" disabled>⏹ توقف</button>
-            </div>
-
-            <div class="progress-track" style="margin-top: 8px; margin-bottom: 6px;">
-              <div id="scProgressFill" class="progress-fill"></div>
-            </div>
-
-            <div class="stats-grid">
-              <div class="stat-box"><span class="stat-label">دروس بررسی‌شده</span><strong id="scStatChecked" class="stat-value">0</strong></div>
-              <div class="stat-box stat-error"><span class="stat-label">عدم ثبت</span><strong id="scStatMissing" class="stat-value">0</strong></div>
-              <div class="stat-box stat-error"><span class="stat-label">نمره صفر</span><strong id="scStatZero" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">اعشاری</span><strong id="scStatDecimal" class="stat-value">0</strong></div>
-            </div>
-
-            <div class="blueprint-actions">
-              <button id="scExportCsvBtn" class="btn btn-sm btn-success" disabled>⬇ خروجی اکسل/CSV نمرات غیرپودمانی</button>
-              <span id="scResultCountBadge" class="count-badge">0 مورد</span>
-            </div>
-
-            <div id="scResultsContainer" class="checklist-box checklist-box-lg" style="margin-top: 8px;">
-              <div class="helper-note" style="text-align:center;padding:16px;">دوره‌ها و خطاهای دلخواه را تیک بزنید و «شروع بررسی نمرات غیرپودمانی» را بزنید.</div>
-            </div>
-          </section>
-
-          <!-- Sub-Panel 5B: نمرات پودمانی -->
-          <section id="subPanelScorePood" class="card hidden">
-            <div class="card-header">
-              <h2>بازرسی نمرات دروس پودمانی</h2>
-              <span id="psStateBadge" class="state-badge state-idle">آماده بررسی</span>
-            </div>
-
-            <div id="psDetectedInfo" class="info-strip">ابتدا اطلاعات مدرسه را از بالا بارگذاری کنید تا دروس پودمانی شناسایی شوند.</div>
-
-            <div class="audit-group-box" style="margin-top: 8px;">
-              <div class="audit-group-title">۱. انتخاب پودمان‌های مورد بررسی (تکی یا هم‌زمان):</div>
-              <div class="audit-checks-row">
-                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood1" checked /> <span>پودمان ۱</span></label>
-                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood2" /> <span>پودمان ۲</span></label>
-                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood3" /> <span>پودمان ۳</span></label>
-                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood4" /> <span>پودمان ۴</span></label>
-                <label class="pill-check pill-check-alt"><input type="checkbox" id="psPood5" /> <span>پودمان ۵</span></label>
-              </div>
-            </div>
-
-            <div class="audit-group-box" style="margin-top: 8px;">
-              <div class="audit-group-title">۲. نوع خطاهای مورد بررسی:</div>
-              <div class="audit-checks-row">
-                <label class="pill-check"><input type="checkbox" id="psErrMissing" checked /> <span>عدم ثبت نمره</span></label>
-                <label class="pill-check"><input type="checkbox" id="psErrZero" checked /> <span>نمره صفر</span></label>
-                <label class="pill-check"><input type="checkbox" id="psErrDecimal" checked /> <span>نمره اعشاری (غیرصحیح)</span></label>
-              </div>
-              <div class="form-field" style="margin-top: 7px;">
-                <select id="psClassFilterSelect" class="select-full" aria-label="محدوده کلاس پودمانی">
-                  <option value="">کل مدرسه (همه کلاس‌ها)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="controls-grid" style="grid-template-columns: 1.6fr 0.8fr;">
-              <button id="psStartBtn" class="btn btn-primary" disabled>🔍 شروع بررسی نمرات پودمانی</button>
-              <button id="psStopBtn" class="btn btn-danger" disabled>⏹ توقف</button>
-            </div>
-
-            <div class="progress-track" style="margin-top: 8px; margin-bottom: 6px;">
-              <div id="psProgressFill" class="progress-fill"></div>
-            </div>
-
-            <div class="stats-grid">
-              <div class="stat-box"><span class="stat-label">دروس بررسی‌شده</span><strong id="psStatChecked" class="stat-value">0</strong></div>
-              <div class="stat-box stat-error"><span class="stat-label">عدم ثبت</span><strong id="psStatMissing" class="stat-value">0</strong></div>
-              <div class="stat-box stat-error"><span class="stat-label">نمره صفر</span><strong id="psStatZero" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">اعشاری</span><strong id="psStatDecimal" class="stat-value">0</strong></div>
-            </div>
-
-            <div class="blueprint-actions">
-              <button id="psExportCsvBtn" class="btn btn-sm btn-success" disabled>⬇ خروجی اکسل/CSV نمرات پودمانی</button>
-              <span id="psResultCountBadge" class="count-badge">0 مورد</span>
-            </div>
-
-            <div id="psResultsContainer" class="checklist-box checklist-box-lg" style="margin-top: 8px;">
-              <div class="helper-note" style="text-align:center;padding:16px;">پودمان‌های مورد نظر (۱ تا ۵) و خطاها را تیک بزنید و «شروع بررسی نمرات پودمانی» را بزنید.</div>
-            </div>
-          </section>
-        </div>
-
-        <!-- ================= TAB 6: وضعیت و سلامت مدرسه (فقط‌خواندنی) ================= -->
-        <div id="tabPanelHealth" class="tab-panel hidden">
-          <div class="guide-box">
-            <strong>💡 کاربرد این بخش (فقط‌خواندنی):</strong>
-            چکاپ کامل کل مدرسه: بررسی دروس بدون معلم و <strong>تطابق تک‌تک دانش‌آموزان هر کلاس با دروس تعریف‌شده آن کلاس</strong> تا مطمئن شوید هیچ دانش‌آموزی درسی را کم ندارد.
-          </div>
-
-          <section class="card">
-            <div class="card-header">
-              <h2>گزارش جامع وضعیت مدرسه</h2>
-              <span id="hlStateBadge" class="state-badge state-idle">آماده بررسی</span>
-            </div>
-
-            <div class="stats-grid">
-              <div class="stat-box"><span class="stat-label">دانش‌آموزان</span><strong id="hlStatStudents" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">کلاس‌ها</span><strong id="hlStatClasses" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">درس‌گروه‌ها</span><strong id="hlStatGroups" class="stat-value">0</strong></div>
-              <div class="stat-box stat-error"><span class="stat-label">بدون معلم</span><strong id="hlStatNoTeacher" class="stat-value">0</strong></div>
-            </div>
-
-            <div class="controls-grid" style="grid-template-columns: 1.6fr 0.8fr; margin-top: 10px;">
-              <button id="hlRunFullAuditBtn" class="btn btn-primary" disabled>🩺 بررسی کامل تطابق انتخاب واحد کل مدرسه</button>
-              <button id="hlStopAuditBtn" class="btn btn-danger" disabled>⏹ توقف</button>
-            </div>
-
-            <div class="progress-track" style="margin-top: 8px; margin-bottom: 6px;">
-              <div id="hlProgressFill" class="progress-fill"></div>
-            </div>
-
-            <div class="blueprint-actions" style="margin-top: 6px;">
-              <button id="hlExportMismatchBtn" class="btn btn-sm btn-outline-danger" style="flex:1;" disabled>⬇ CSV مغایرت‌های انتخاب واحد</button>
-              <button id="hlExportNoTeacherBtn" class="btn btn-sm btn-ghost" style="flex:1;" disabled>⬇ CSV دروس بدون معلم</button>
-            </div>
-
-            <div class="list-toolbar" style="margin-top: 10px;">
-              <span class="preview-label"><strong>نتیجه بررسی تطابق انتخاب واحد کلاس‌ها:</strong></span>
-              <span id="hlMismatchCountBadge" class="count-badge">بررسی نشده</span>
-            </div>
-            <div id="hlEnrollmentResults" class="checklist-box checklist-box-lg">
-              <div class="helper-note" style="text-align:center;padding:12px;">برای بررسی کامل اینکه آیا همه دانش‌آموزان همه دروس کلاس خود را برداشته‌اند، دکمه آبی بالا را بزنید.</div>
-            </div>
-
-            <div class="list-toolbar" style="margin-top: 10px;">
-              <span class="preview-label"><strong>دروس بدون معلم:</strong></span>
-            </div>
-            <div id="hlNoTeacherList" class="checklist-box checklist-box-sm">
-              <div class="helper-note" style="text-align:center;padding:12px;">ابتدا اطلاعات مدرسه را بارگذاری کنید.</div>
-            </div>
-          </section>
-        </div>
-
-        <!-- ================= EXTRA VIEW A: اسکنر ساختار سیدا (از منوی ⋮) ================= -->
-        <div id="tabPanelScanner" class="tab-panel hidden">
-          <div class="guide-box">
-            <strong>💡 کاربرد این بخش (فقط‌خواندنی):</strong>
-            اگر در آینده سامانه سیدا به‌روزرسانی شد، با یک کلیک نقشه جدید منوها، کنترلرها و APIها را بدون هیچ تغییری در اطلاعات مدرسه دانلود کنید.
-          </div>
-
-          <section class="card">
-            <div class="card-header">
-              <h2>اسکنر جامع فقط‌خواندنی سیدا</h2>
-              <span id="scanStateBadge" class="state-badge state-idle">آماده اسکن</span>
-            </div>
-
-            <div class="scan-settings-grid">
-              <div class="setting-compact">
-                <label for="scanDelayInput">تأخیر بین صفحات (ms):</label>
-                <input type="number" id="scanDelayInput" min="400" max="15000" step="100" value="1500" />
-              </div>
-              <div class="setting-compact">
-                <label for="scanMaxPagesInput">حداکثر صفحات:</label>
-                <input type="number" id="scanMaxPagesInput" min="5" max="300" step="5" value="60" />
-              </div>
-            </div>
-
-            <div class="scan-primary-actions">
-              <button id="scanCurrentPageBtn" class="btn btn-primary btn-full">
-                ⚡ اسکن کامل بدون کلیک (کل منوها، مسیرها، کنترلرها و APIهای سیدا)
-              </button>
-              <button id="startFullScanBtn" class="btn btn-secondary btn-full">
-                🚀 اسکن خودکار منوهای سیدا (DOM Diff)
-              </button>
-              <div class="scan-sub-controls">
-                <button id="pauseScanBtn" class="btn btn-warning" disabled>⏸ توقف موقت</button>
-                <button id="stopScanBtn" class="btn btn-danger" disabled>⏹ لغو اسکن</button>
-              </div>
-            </div>
-
-            <div class="stats-grid stats-grid-3" style="margin-top: 10px;">
-              <div class="stat-box"><span class="stat-label">صفحات</span><strong id="scanStatPages" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">منوها</span><strong id="scanStatMenus" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">المان‌ها</span><strong id="scanStatControls" class="stat-value">0</strong></div>
-              <div class="stat-box"><span class="stat-label">جداول</span><strong id="scanStatTables" class="stat-value">0</strong></div>
-              <div class="stat-box stat-success"><span class="stat-label">مسیر و API</span><strong id="scanStatApis" class="stat-value">0</strong></div>
-              <div class="stat-box stat-error"><span class="stat-label">نوشتن مسدود</span><strong id="scanStatBlocked" class="stat-value">0</strong></div>
-            </div>
-
-            <div class="blueprint-actions">
-              <button id="exportBlueprintBtn" class="btn btn-success" disabled>⬇ دانلود نقشه جامع (sida-blueprint.json)</button>
-              <button id="resetBlueprintBtn" class="btn btn-sm btn-ghost">پاک کردن</button>
-            </div>
-          </section>
-        </div>
-
-        <!-- ================= EXTRA VIEW B: اجرای فایل اکسل سفارشی (از منوی ⋮) ================= -->
-        <div id="tabPanelAutomator" class="tab-panel hidden">
-          <div class="guide-box">
-            <strong>💡 کاربرد این بخش:</strong>
-            برای فرم‌های عمومی و سفارشی دیگر در سیدا که می‌خواهید اطلاعات را ردیف به ردیف از فایل CSV یا اکسل (`.xlsx`) وارد صفحه کنید (قابل تنظیم در فایل <code>selectors.js</code>).
-          </div>
-
-          <section class="card">
-            <div class="card-header">
-              <h2>۱. بارگذاری فایل اکسل یا CSV</h2>
-              <span class="muted-text">UTF-8 CSV / XLSX</span>
-            </div>
-
-            <label id="dropZone" class="upload-zone" for="fileInput">
-              <input type="file" id="fileInput" accept=".csv,.xlsx,.tsv,.txt" hidden />
-              <div class="upload-icon" aria-hidden="true">📄</div>
-              <div class="upload-title">فایل CSV یا Excel (.xlsx) را انتخاب کنید یا اینجا بکشید</div>
-              <div class="upload-hint">پردازش کاملاً محلی — پشتیبانی کامل از حروف فارسی</div>
-            </label>
-
-            <div id="filePreview" class="file-preview hidden">
-              <div class="preview-row">
-                <span class="preview-label">نام فایل:</span>
-                <strong id="fileNameValue" class="preview-value ltr-clip"></strong>
-              </div>
-              <div class="preview-row">
-                <span class="preview-label">تعداد ردیف‌ها:</span>
-                <span id="rowCountBadge" class="count-badge">0 ردیف</span>
-              </div>
-              <div class="preview-columns">
-                <span class="preview-label">ستون‌های شناسایی‌شده:</span>
-                <div id="columnsList" class="chip-list"></div>
-              </div>
-              <div id="columnWarning" class="alert alert-warning hidden"></div>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="card-header">
-              <h2>۲. کنترل اجرا و پیشرفت</h2>
-              <span id="runStateBadge" class="state-badge state-idle">آماده</span>
+              <div id="ccStudentChecklist" class="checklist-box checklist-box-lg"></div>
             </div>
 
             <div class="setting-row">
-              <label for="delayInput">تأخیر بین هر ردیف (ms):</label>
+              <label for="ccDelayInput">تأخیر بین هر دانش‌آموز</label>
               <div class="input-with-unit">
-                <input type="number" id="delayInput" min="200" max="30000" step="100" value="1500" />
+                <input type="number" id="ccDelayInput" min="300" max="15000" step="100" value="1200" />
                 <span class="unit">ms</span>
               </div>
             </div>
 
             <div class="controls-grid">
-              <button id="startBtn" class="btn btn-primary" disabled>▶ شروع</button>
-              <button id="pauseBtn" class="btn btn-warning" disabled>⏸ توقف موقت</button>
-              <button id="stopBtn" class="btn btn-danger" disabled>⏹ لغو</button>
-            </div>
-
-            <div class="unit-progress-wrap">
-              <div class="card-header" style="margin-bottom:5px;">
-                <span class="preview-label">پیشرفت</span>
-                <span id="progressPercent" class="progress-percent">0%</span>
-              </div>
-              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
-                <div id="progressBarFill" class="progress-fill"></div>
-              </div>
-              <div class="stats-grid">
-                <div class="stat-box"><span class="stat-label">کل</span><strong id="statTotal" class="stat-value">0</strong></div>
-                <div class="stat-box stat-success"><span class="stat-label">موفق</span><strong id="statSuccess" class="stat-value">0</strong></div>
-                <div class="stat-box stat-error"><span class="stat-label">خطا</span><strong id="statError" class="stat-value">0</strong></div>
-                <div class="stat-box"><span class="stat-label">باقی‌مانده</span><strong id="statRemaining" class="stat-value">0</strong></div>
-              </div>
-            </div>
-          </section>
-
-          <section class="card picker-card">
-            <div class="card-header">
-              <h2>ابزار دستی شناسایی المان (Selector Picker)</h2>
-            </div>
-            <button id="pickerBtn" class="btn btn-secondary">🎯 انتخاب یک المان از صفحه</button>
-            <div id="pickerResultBox" class="picker-result hidden">
-              <div class="picker-meta" id="pickerMeta"></div>
-              <div class="picker-code-row">
-                <code id="pickerSelectorOutput" class="ltr-code"></code>
-                <button id="copySelectorBtn" class="btn btn-sm btn-primary">کپی</button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- ================= EXTRA VIEW C: درباره سیدا دسک (از منوی ⋮) ================= -->
-        <div id="tabPanelAbout" class="tab-panel hidden">
-          <section class="card">
-            <div class="about-hero">
-              <div class="about-logo" aria-hidden="true">SD</div>
-              <div>
-                <h2 class="about-title">سیدا دسک (SidaDesk)</h2>
-                <p class="about-tagline">میز کار هوشمند، محلی و متن‌باز برای مدیریت سامانه سیدا — نسخه <strong>v1.5</strong></p>
-              </div>
-            </div>
-            <p class="about-desc">
-              <strong>سیدا دسک</strong> برای کمک به مدیران و معاونان اجرایی مدارس طراحی شده است تا کارهای تکراری و حساس سامانه سیدا — شامل تعریف گروهی دروس کلاس، تخصیص دبیران، انتخاب واحد هوشمند بدون پریدن نمرات، حذف امن درس‌گروه، بازرسی هوشمند نمرات و چکاپ جامع وضعیت مدرسه — را در چند ثانیه و به‌صورت ۱۰۰٪ محلی روی سیستم خودتان انجام دهید. هیچ داده‌ای به سرور خارجی ارسال نمی‌شود.
-            </p>
-          </section>
-
-          <section class="card">
-            <div class="card-header">
-              <h2>توسعه‌دهنده و راه‌های ارتباطی</h2>
-              <span class="badge" style="background:#e0f2fe;color:#0369a1;">MIT License</span>
-            </div>
-
-            <div class="about-info-list">
-              <div class="about-info-row">
-                <span class="about-label">توسعه‌دهنده:</span>
-                <strong class="about-value">محمدرسول محمدی (Mohammadrasoul Mohammadi)</strong>
-              </div>
-              <div class="about-info-row">
-                <span class="about-label">ایمیل:</span>
-                <a class="about-link ltr-text" href="mailto:mohammadimr6156@gmail.com">mohammadimr6156@gmail.com</a>
-              </div>
-              <div class="about-info-row">
-                <span class="about-label">گیت‌هاب پروژه:</span>
-                <a class="about-link ltr-text" href="https://github.com/mohammadimr6156/sidadesk" target="_blank" rel="noopener noreferrer">github.com/mohammadimr6156/sidadesk</a>
-              </div>
-              <div class="about-info-row">
-                <span class="about-label">پروفایل گیت‌هاب:</span>
-                <a class="about-link ltr-text" href="https://github.com/mohammadimr6156" target="_blank" rel="noopener noreferrer">github.com/mohammadimr6156</a>
-              </div>
-            </div>
-          </section>
-        </div>
-
-      </div>
-
-      <!-- Collapsible Shared Live Log Panel -->
-      <aside id="logSidebar" class="workspace-sidebar hidden">
-        <section class="card log-card" aria-labelledby="logHeading">
-          <div class="card-header">
-            <h2 id="logHeading">گزارش زنده فعالیت</h2>
-            <div class="log-actions">
-              <button id="exportErrorsBtn" class="btn btn-sm btn-outline-danger" disabled title="دانلود فایل CSV خطاهای اجرای فایل">
-                ⬇ خطاها
+              <button id="ccApplyBtn" class="btn btn-amber" disabled type="button">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+                <span id="ccApplyBtnText">شبیه‌سازی تغییرات</span>
               </button>
-              <button id="clearLogBtn" class="btn btn-sm btn-ghost" title="پاک کردن گزارش">
-                پاک‌سازی
-              </button>
-              <button id="closeLogBtn" class="btn btn-sm btn-ghost" title="پنهان کردن کادر گزارش">
-                ✕
+              <button id="ccPauseBtn" class="btn btn-secondary" disabled type="button">توقف موقت</button>
+              <button id="ccStopBtn" class="btn btn-danger" disabled type="button">لغو</button>
+            </div>
+
+            <div class="progress-track">
+              <div id="ccProgressFill" class="progress-fill"></div>
+            </div>
+
+            <div class="danger-zone-box">
+              <div class="danger-zone-text">
+                <strong>حذف کامل درس‌گروه:</strong> ابتدا از تمام دانش‌آموزان غیرنهایی حذف شده و سپس خود درس‌گروه پاک می‌شود.
+              </div>
+              <button id="ccForceDeleteGroupBtn" class="btn btn-sm btn-outline-danger btn-full" type="button">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                <span id="ccForceDeleteBtnText">شبیه‌سازی حذف کامل درس‌گروه</span>
               </button>
             </div>
-          </div>
-
-          <div id="logContainer" class="log-container" role="log" aria-live="polite">
-            <div class="log-empty">آماده به کار! برای شروع روی «بارگذاری اطلاعات مدرسه از سیدا» کلیک کنید.</div>
           </div>
         </section>
-      </aside>
-    </div>
+      </div>
+
+      <!-- TAB 5: کنترل نمرات کل مدرسه (فقط‌خواندنی: غیرپودمانی و پودمانی) -->
+      <div id="tabPanelScores" class="tab-panel hidden">
+        <div class="sub-tabs" role="tablist" aria-label="تفکیک کنترل نمرات">
+          <button id="subTabScoreNonPoodBtn" class="sub-tab-btn active" type="button" role="tab" aria-selected="true">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+            <span>نمرات غیرپودمانی</span>
+          </button>
+          <button id="subTabScorePoodBtn" class="sub-tab-btn" type="button" role="tab" aria-selected="false">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>نمرات پودمانی</span>
+          </button>
+        </div>
+
+        <!-- Sub-Panel 5A: غیرپودمانی -->
+        <section id="subPanelScoreNonPood" class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              دوره‌های غیرپودمانی
+            </h2>
+            <span id="scStateBadge" class="state-badge state-idle">آماده</span>
+          </div>
+
+          <div class="chip-grid">
+            <label class="select-chip"><input type="checkbox" id="scPeriodM1" checked /><span>مستمر اول</span></label>
+            <label class="select-chip"><input type="checkbox" id="scPeriodT1" /><span>ترم اول</span></label>
+            <label class="select-chip"><input type="checkbox" id="scPeriodM2" /><span>مستمر دوم</span></label>
+            <label class="select-chip"><input type="checkbox" id="scPeriodT2" /><span>ترم دوم</span></label>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+              موارد خطا
+            </h2>
+          </div>
+
+          <div class="error-chip-grid">
+            <label class="error-chip">
+              <input type="checkbox" id="scErrMissing" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+              <span>بدون نمره</span>
+            </label>
+            <label class="error-chip">
+              <input type="checkbox" id="scErrZero" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3" ry="4.5"/></svg>
+              <span>نمره صفر</span>
+            </label>
+            <label class="error-chip">
+              <input type="checkbox" id="scErrDecimal" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>
+              <span>نمره اعشاری</span>
+            </label>
+          </div>
+
+          <div class="filter-grid-even">
+            <select id="scClassFilterSelect" class="select-full" aria-label="محدوده کلاس غیرپودمانی">
+              <option value="">همه کلاس‌ها</option>
+            </select>
+            <input type="text" id="scNoContinuousKeywordsInput" class="text-input" value="تربیت بدنی، انضباط، ورزش، کارآموزی" placeholder="دروس بدون مستمر..." title="دروسی که مستمر ندارند" />
+          </div>
+
+          <div class="action-btn-row">
+            <button id="scStartBtn" class="btn btn-primary" style="flex:1;" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <span>شروع بررسی</span>
+            </button>
+            <button id="scStopBtn" class="btn btn-danger" disabled type="button">توقف</button>
+            <button id="scExportCsvBtn" class="btn btn-success" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>اکسل</span>
+            </button>
+          </div>
+
+          <div class="progress-track"><div id="scProgressFill" class="progress-fill"></div></div>
+
+          <div class="stats-grid">
+            <div class="stat-box"><strong id="scStatChecked" class="stat-value">0</strong><span class="stat-label">بررسی‌شده</span></div>
+            <div class="stat-box stat-error"><strong id="scStatMissing" class="stat-value">0</strong><span class="stat-label">بدون نمره</span></div>
+            <div class="stat-box stat-error"><strong id="scStatZero" class="stat-value">0</strong><span class="stat-label">نمره صفر</span></div>
+            <div class="stat-box"><strong id="scStatDecimal" class="stat-value">0</strong><span class="stat-label">اعشاری</span></div>
+          </div>
+
+          <div class="list-toolbar">
+            <span class="preview-label">نتایج</span>
+            <span id="scResultCountBadge" class="count-badge">0 مورد</span>
+          </div>
+
+          <div id="scResultsContainer" class="checklist-box checklist-box-lg">
+            <div class="empty-list">دوره‌ها و موارد خطا را انتخاب کرده و «شروع بررسی» را بزنید.</div>
+          </div>
+        </section>
+
+        <!-- Sub-Panel 5B: پودمانی -->
+        <section id="subPanelScorePood" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              پودمان‌های ۱ تا ۵
+            </h2>
+            <span id="psStateBadge" class="state-badge state-idle">آماده</span>
+          </div>
+
+          <div id="psDetectedInfo" class="info-strip">ابتدا روی «همگام‌سازی» بزنید تا دروس پودمانی شناسایی شوند.</div>
+
+          <div class="chip-grid">
+            <label class="select-chip"><input type="checkbox" id="psPood1" checked /><span>پودمان ۱</span></label>
+            <label class="select-chip"><input type="checkbox" id="psPood2" /><span>پودمان ۲</span></label>
+            <label class="select-chip"><input type="checkbox" id="psPood3" /><span>پودمان ۳</span></label>
+            <label class="select-chip"><input type="checkbox" id="psPood4" /><span>پودمان ۴</span></label>
+            <label class="select-chip"><input type="checkbox" id="psPood5" /><span>پودمان ۵</span></label>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <div class="error-chip-grid">
+            <label class="error-chip">
+              <input type="checkbox" id="psErrMissing" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+              <span>بدون نمره</span>
+            </label>
+            <label class="error-chip">
+              <input type="checkbox" id="psErrZero" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3" ry="4.5"/></svg>
+              <span>نمره صفر</span>
+            </label>
+            <label class="error-chip">
+              <input type="checkbox" id="psErrDecimal" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>
+              <span>نمره اعشاری</span>
+            </label>
+          </div>
+
+          <select id="psClassFilterSelect" class="select-full" aria-label="محدوده کلاس پودمانی">
+            <option value="">همه کلاس‌ها</option>
+          </select>
+
+          <div class="action-btn-row">
+            <button id="psStartBtn" class="btn btn-primary" style="flex:1;" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <span>شروع بررسی پودمانی</span>
+            </button>
+            <button id="psStopBtn" class="btn btn-danger" disabled type="button">توقف</button>
+            <button id="psExportCsvBtn" class="btn btn-success" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>اکسل</span>
+            </button>
+          </div>
+
+          <div class="progress-track"><div id="psProgressFill" class="progress-fill"></div></div>
+
+          <div class="stats-grid">
+            <div class="stat-box"><strong id="psStatChecked" class="stat-value">0</strong><span class="stat-label">بررسی‌شده</span></div>
+            <div class="stat-box stat-error"><strong id="psStatMissing" class="stat-value">0</strong><span class="stat-label">بدون نمره</span></div>
+            <div class="stat-box stat-error"><strong id="psStatZero" class="stat-value">0</strong><span class="stat-label">نمره صفر</span></div>
+            <div class="stat-box"><strong id="psStatDecimal" class="stat-value">0</strong><span class="stat-label">اعشاری</span></div>
+          </div>
+
+          <div class="list-toolbar">
+            <span class="preview-label">نتایج</span>
+            <span id="psResultCountBadge" class="count-badge">0 مورد</span>
+          </div>
+
+          <div id="psResultsContainer" class="checklist-box checklist-box-lg">
+            <div class="empty-list">پودمان‌های دلخواه را انتخاب کرده و «شروع بررسی پودمانی» را بزنید.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 6: وضعیت مدرسه -->
+      <div id="tabPanelHealth" class="tab-panel hidden">
+        <div class="guide-box">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>بررسی دروس بدون دبیر و تطابق دو مرحله‌ای انتخاب واحد تک‌تک دانش‌آموزان با دروس تعریف‌شده کلاس.</span>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              سلامت و تطابق مدرسه
+            </h2>
+            <span id="hlStateBadge" class="state-badge state-idle">آماده</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box"><strong id="hlStatStudents" class="stat-value">0</strong><span class="stat-label">دانش‌آموز</span></div>
+            <div class="stat-box"><strong id="hlStatClasses" class="stat-value">0</strong><span class="stat-label">کلاس</span></div>
+            <div class="stat-box"><strong id="hlStatGroups" class="stat-value">0</strong><span class="stat-label">درس‌گروه</span></div>
+            <div class="stat-box stat-error"><strong id="hlStatNoTeacher" class="stat-value">0</strong><span class="stat-label">بدون معلم</span></div>
+          </div>
+
+          <div class="action-btn-row">
+            <button id="hlRunFullAuditBtn" class="btn btn-primary" style="flex:1;" disabled type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              <span>شروع بررسی تطابق کل مدرسه</span>
+            </button>
+            <button id="hlStopAuditBtn" class="btn btn-danger" disabled type="button">توقف</button>
+          </div>
+
+          <div class="progress-track"><div id="hlProgressFill" class="progress-fill"></div></div>
+
+          <div class="blueprint-actions">
+            <button id="hlExportMismatchBtn" class="btn btn-sm btn-outline-danger" style="flex:1;" disabled type="button">خروجی مغایرت‌ها (CSV)</button>
+            <button id="hlExportNoTeacherBtn" class="btn btn-sm btn-ghost" style="flex:1;" disabled type="button">خروجی بدون معلم (CSV)</button>
+          </div>
+
+          <div class="list-toolbar">
+            <span class="preview-label"><strong>تطابق انتخاب واحد کلاس‌ها</strong></span>
+            <span id="hlMismatchCountBadge" class="count-badge">بررسی نشده</span>
+          </div>
+          <div id="hlEnrollmentResults" class="checklist-box checklist-box-lg">
+            <div class="empty-list">برای شروع تطابق انتخاب واحد کل مدرسه روی دکمه بالا بزنید.</div>
+          </div>
+
+          <div class="list-toolbar">
+            <span class="preview-label"><strong>دروس بدون معلم</strong></span>
+          </div>
+          <div id="hlNoTeacherList" class="checklist-box checklist-box-sm">
+            <div class="empty-list">ابتدا روی «همگام‌سازی» بزنید.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- TEACHER ROLE PANELS (2 TABS — INTEGRATED SCORE SUITE)               -->
+      <!-- =================================================================== -->
+
+      <!-- TAB T1: ثبت نمرات (پنل دبیر) -->
+      <div id="tabPanelTeacherEntry" class="tab-panel hidden">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              کلاس‌ها و دروس
+            </h2>
+            <span id="tEntrySelectedCount" class="count-badge">0 انتخاب</span>
+          </div>
+
+          <div class="filter-grid">
+            <input type="text" id="tEntrySearchInput" class="text-input" placeholder="جستجوی درس، کد یا کلاس..." />
+            <select id="tEntryGradeFilter" class="select-full" aria-label="فیلتر پایه">
+              <option value="">همه پایه‌ها</option>
+            </select>
+          </div>
+
+          <div class="check-table-wrap">
+            <div class="check-header-row">
+              <label class="master-check-label">
+                <input type="checkbox" id="tEntryMasterCheck" />
+                <span>انتخاب همه</span>
+              </label>
+              <span id="tEntryTotalBadge" class="count-badge">0 درس</span>
+            </div>
+            <div id="tEntryCourseList" class="checklist-box">
+              <div class="empty-list">ابتدا روی «همگام‌سازی» بزنید.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              دوره‌ها
+            </h2>
+          </div>
+
+          <div class="chip-grid" id="tEntryPeriodGrid">
+            <label class="select-chip"><input type="checkbox" name="tEntryPeriod" value="mostamar1" checked /><span>مستمر اول</span></label>
+            <label class="select-chip"><input type="checkbox" name="tEntryPeriod" value="nimeh1" /><span>پایانی اول</span></label>
+            <label class="select-chip"><input type="checkbox" name="tEntryPeriod" value="mostamar2" /><span>مستمر دوم</span></label>
+            <label class="select-chip"><input type="checkbox" name="tEntryPeriod" value="nimeh2" /><span>پایانی دوم</span></label>
+            <label class="select-chip"><input type="checkbox" name="tEntryPeriod" value="shahrivar" /><span>شهریور</span></label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+              تنظیمات نمره
+            </h2>
+            <div class="card-badges">
+              <span class="meta-chip">صحیح ۱ تا ۲۰</span>
+              <span id="tEntryExecState" class="state-badge state-idle">آماده</span>
+            </div>
+          </div>
+
+          <div class="segmented-grid">
+            <label class="seg-option">
+              <input type="radio" name="tScoreMode" value="random" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+              <span>تصادفی با میانگین</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="tScoreMode" value="fixed" />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>نمره یکسان</span>
+            </label>
+          </div>
+
+          <div id="tRandomConfigBox" class="config-subbox">
+            <div class="triple-grid">
+              <div class="form-field">
+                <label for="tMinScoreInput">حداقل</label>
+                <input type="number" id="tMinScoreInput" class="text-input num-input" min="1" max="20" step="1" value="15" />
+              </div>
+              <div class="form-field">
+                <label for="tMaxScoreInput">حداکثر</label>
+                <input type="number" id="tMaxScoreInput" class="text-input num-input" min="1" max="20" step="1" value="20" />
+              </div>
+              <div class="form-field">
+                <label for="tTargetAvgInput">میانگین</label>
+                <input type="number" id="tTargetAvgInput" class="text-input num-input" min="1" max="20" step="0.5" value="19" />
+              </div>
+            </div>
+          </div>
+
+          <div id="tFixedConfigBox" class="config-subbox hidden">
+            <div class="form-field">
+              <label for="tFixedScoreInput">نمره کل کلاس (۱ تا ۲۰)</label>
+              <input type="number" id="tFixedScoreInput" class="text-input num-input" min="1" max="20" step="1" value="20" />
+            </div>
+          </div>
+
+          <div id="tScoreConfigError" class="inline-error hidden"></div>
+
+          <div class="segmented-grid">
+            <label class="seg-option" title="تنها دانش‌آموزان بدون نمره پر می‌شوند">
+              <input type="radio" name="tApplyPolicy" value="missingOnly" checked />
+              <span>فقط بدون نمره</span>
+            </label>
+            <label class="seg-option" title="همه دانش‌آموزان فعال بازنویسی می‌شوند؛ غایبین و غیرفعال‌ها حفظ می‌گردند">
+              <input type="radio" name="tApplyPolicy" value="overwriteAll" />
+              <span>همه دانش‌آموزان فعال</span>
+            </label>
+          </div>
+
+          <div id="tEntryProgressWrap" class="progress-wrap hidden">
+            <div class="progress-top">
+              <span id="tEntryProgressText">در حال اجرا...</span>
+              <span id="tEntryProgressPct" class="count-badge">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="tEntryProgressBar" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="action-btn-row">
+            <button id="tPreviewScoresBtn" class="btn btn-secondary" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>پیش‌نمایش</span>
+            </button>
+            <button id="tApplyScoresBtn" class="btn btn-amber" style="flex:1;" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+              <span id="tApplyScoresBtnText">شبیه‌سازی ثبت</span>
+            </button>
+            <button id="tStopEntryBtn" class="btn btn-danger hidden" type="button">توقف</button>
+          </div>
+        </section>
+
+        <section id="tEntryPreviewCard" class="card hidden">
+          <div class="card-header">
+            <h2 id="tEntryPreviewTitle" class="card-title">پیش‌نمایش نمرات و مجموع</h2>
+            <button id="tRegeneratePreviewBtn" class="btn btn-xs btn-ghost" type="button">تولید مجدد</button>
+          </div>
+          <div id="tEntryPreviewSummary" class="info-strip"></div>
+          <div id="tEntryPreviewList" class="preview-list"></div>
+        </section>
+      </div>
+
+      <!-- TAB T2: بررسی نمرات (پنل دبیر) -->
+      <div id="tabPanelTeacherCheck" class="tab-panel hidden">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              کلاس‌ها و دروس
+            </h2>
+            <span id="tCheckSelectedCount" class="count-badge">0 انتخاب</span>
+          </div>
+
+          <div class="filter-grid">
+            <input type="text" id="tCheckSearchInput" class="text-input" placeholder="جستجوی درس، کد یا کلاس..." />
+            <select id="tCheckGradeFilter" class="select-full" aria-label="فیلتر پایه">
+              <option value="">همه پایه‌ها</option>
+            </select>
+          </div>
+
+          <div class="check-table-wrap">
+            <div class="check-header-row">
+              <label class="master-check-label">
+                <input type="checkbox" id="tCheckMasterCheck" />
+                <span>انتخاب همه</span>
+              </label>
+              <span id="tCheckTotalBadge" class="count-badge">0 درس</span>
+            </div>
+            <div id="tCheckCourseList" class="checklist-box">
+              <div class="empty-list">ابتدا روی «همگام‌سازی» بزنید.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              دوره‌ها
+            </h2>
+          </div>
+
+          <div class="chip-grid">
+            <label class="select-chip"><input type="checkbox" name="tCheckPeriod" value="mostamar1" checked /><span>مستمر اول</span></label>
+            <label class="select-chip"><input type="checkbox" name="tCheckPeriod" value="nimeh1" checked /><span>پایانی اول</span></label>
+            <label class="select-chip"><input type="checkbox" name="tCheckPeriod" value="mostamar2" /><span>مستمر دوم</span></label>
+            <label class="select-chip"><input type="checkbox" name="tCheckPeriod" value="nimeh2" /><span>پایانی دوم</span></label>
+            <label class="select-chip"><input type="checkbox" name="tCheckPeriod" value="shahrivar" /><span>شهریور</span></label>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="ic ic-sm ic-muted" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+              موارد خطا
+            </h2>
+          </div>
+
+          <div class="error-chip-grid">
+            <label class="error-chip">
+              <input type="checkbox" id="tChkMissingOpt" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+              <span>بدون نمره</span>
+            </label>
+            <label class="error-chip">
+              <input type="checkbox" id="tChkZeroOpt" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3" ry="4.5"/></svg>
+              <span>نمره صفر</span>
+            </label>
+            <label class="error-chip">
+              <input type="checkbox" id="tChkDecimalOpt" checked />
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>
+              <span>نمره اعشاری</span>
+            </label>
+          </div>
+
+          <div id="tCheckProgressWrap" class="progress-wrap hidden">
+            <div class="progress-top">
+              <span id="tCheckProgressText">در حال بررسی...</span>
+              <span id="tCheckProgressPct" class="count-badge">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="tCheckProgressBar" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="action-btn-row">
+            <button id="tRunCheckBtn" class="btn btn-primary" style="flex:1;" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <span>شروع بررسی</span>
+            </button>
+            <button id="tStopCheckBtn" class="btn btn-danger hidden" type="button">توقف</button>
+            <button id="tExportCheckCsvBtn" class="btn btn-success" type="button" disabled>
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>اکسل</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="tCheckResultsCard" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">نتیجه بررسی</h2>
+            <span id="tCheckResultState" class="state-badge state-idle">---</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box"><span class="stat-num" id="tChkStatTasks">0</span><span class="stat-label">بررسی‌شده</span></div>
+            <div class="stat-box"><span class="stat-num" id="tChkStatStudents">0</span><span class="stat-label">دانش‌آموز</span></div>
+            <div class="stat-box stat-box-danger"><span class="stat-num" id="tChkStatErrors">0</span><span class="stat-label">خطا</span></div>
+            <div class="stat-box stat-box-success"><span class="stat-num" id="tChkStatClean">0</span><span class="stat-label">کامل</span></div>
+          </div>
+
+          <div id="tCheckSuccessBanner" class="safety-note hidden">
+            همه دانش‌آموزان مجاز در کلاس‌ها و دوره‌های انتخاب‌شده نمره کامل دارند.
+          </div>
+
+          <div id="tCheckErrorTableWrap" class="table-scroll hidden">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>کلاس و درس</th>
+                  <th>دوره</th>
+                  <th>دانش‌آموز</th>
+                  <th>کد</th>
+                  <th>خطا</th>
+                </tr>
+              </thead>
+              <tbody id="tCheckErrorTbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- EXTRA VIEWS (FROM 3-DOT MENU)                                       -->
+      <!-- =================================================================== -->
+
+      <!-- EXTRA VIEW A: اسکنر ساختار سیدا -->
+      <div id="tabPanelScanner" class="tab-panel hidden">
+        <div class="guide-box">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span>اسکنر کاملاً فقط‌خواندنی برای استخراج نقشه منوها، مسیرها و APIهای سیدا جهت به‌روزرسانی‌های آینده.</span>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">اسکنر ساختار سیدا</h2>
+            <span id="scanStateBadge" class="state-badge state-idle">آماده</span>
+          </div>
+
+          <div class="scan-settings-grid">
+            <div class="setting-compact">
+              <label for="scanDelayInput">تأخیر بین صفحات (ms)</label>
+              <input type="number" id="scanDelayInput" min="400" max="15000" step="100" value="1500" />
+            </div>
+            <div class="setting-compact">
+              <label for="scanMaxPagesInput">حداکثر صفحات</label>
+              <input type="number" id="scanMaxPagesInput" min="5" max="300" step="5" value="60" />
+            </div>
+          </div>
+
+          <div class="scan-primary-actions">
+            <button id="scanCurrentPageBtn" class="btn btn-primary btn-full" type="button">اسکن سریع کل ساختار سیدا</button>
+            <button id="startFullScanBtn" class="btn btn-secondary btn-full" type="button">اسکن خودکار منوها (DOM Diff)</button>
+            <div class="scan-sub-controls">
+              <button id="pauseScanBtn" class="btn btn-amber" disabled type="button">توقف موقت</button>
+              <button id="stopScanBtn" class="btn btn-danger" disabled type="button">لغو</button>
+            </div>
+          </div>
+
+          <div class="stats-grid stats-grid-3">
+            <div class="stat-box"><strong id="scanStatPages" class="stat-value">0</strong><span class="stat-label">صفحه</span></div>
+            <div class="stat-box"><strong id="scanStatMenus" class="stat-value">0</strong><span class="stat-label">منو</span></div>
+            <div class="stat-box"><strong id="scanStatControls" class="stat-value">0</strong><span class="stat-label">المان</span></div>
+            <div class="stat-box"><strong id="scanStatTables" class="stat-value">0</strong><span class="stat-label">جدول</span></div>
+            <div class="stat-box stat-success"><strong id="scanStatApis" class="stat-value">0</strong><span class="stat-label">API</span></div>
+            <div class="stat-box stat-error"><strong id="scanStatBlocked" class="stat-value">0</strong><span class="stat-label">مسدود</span></div>
+          </div>
+
+          <div class="blueprint-actions">
+            <button id="exportBlueprintBtn" class="btn btn-success" disabled type="button">دانلود نقشه (JSON)</button>
+            <button id="resetBlueprintBtn" class="btn btn-sm btn-ghost" type="button">پاک‌سازی</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- EXTRA VIEW B: اجرای اکسل سفارشی -->
+      <div id="tabPanelAutomator" class="tab-panel hidden">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">بارگذاری فایل اکسل یا CSV</h2>
+            <span class="meta-chip">UTF-8 CSV / XLSX</span>
+          </div>
+
+          <label id="dropZone" class="upload-zone" for="fileInput">
+            <input type="file" id="fileInput" accept=".csv,.xlsx,.tsv,.txt" hidden />
+            <svg class="ic" style="width:26px;height:26px;color:var(--primary);" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="upload-title">فایل CSV یا Excel را انتخاب کنید یا اینجا بکشید</div>
+            <div class="upload-hint">پردازش ۱۰۰٪ محلی با پشتیبانی کامل فارسی</div>
+          </label>
+
+          <div id="filePreview" class="file-preview hidden">
+            <div class="preview-row">
+              <span class="preview-label">نام فایل:</span>
+              <strong id="fileNameValue"></strong>
+            </div>
+            <div class="preview-row">
+              <span class="preview-label">تعداد ردیف:</span>
+              <span id="rowCountBadge" class="count-badge">0 ردیف</span>
+            </div>
+            <div>
+              <span class="preview-label">ستون‌ها:</span>
+              <div id="columnsList" class="chip-list"></div>
+            </div>
+            <div id="columnWarning" class="alert alert-warning hidden"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">کنترل اجرا</h2>
+            <span id="runStateBadge" class="state-badge state-idle">آماده</span>
+          </div>
+
+          <div class="setting-row">
+            <label for="delayInput">تأخیر بین هر ردیف</label>
+            <div class="input-with-unit">
+              <input type="number" id="delayInput" min="200" max="30000" step="100" value="1500" />
+              <span class="unit">ms</span>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <button id="startBtn" class="btn btn-primary" disabled type="button">شروع</button>
+            <button id="pauseBtn" class="btn btn-amber" disabled type="button">توقف موقت</button>
+            <button id="stopBtn" class="btn btn-danger" disabled type="button">لغو</button>
+          </div>
+
+          <div class="unit-progress-wrap">
+            <div class="progress-top">
+              <span class="preview-label">پیشرفت</span>
+              <span id="progressPercent" class="progress-percent">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
+              <div id="progressBarFill" class="progress-fill"></div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box"><strong id="statTotal" class="stat-value">0</strong><span class="stat-label">کل</span></div>
+              <div class="stat-box stat-success"><strong id="statSuccess" class="stat-value">0</strong><span class="stat-label">موفق</span></div>
+              <div class="stat-box stat-error"><strong id="statError" class="stat-value">0</strong><span class="stat-label">خطا</span></div>
+              <div class="stat-box"><strong id="statRemaining" class="stat-value">0</strong><span class="stat-label">باقی‌مانده</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">انتخابگر المان صفحه (Selector Picker)</h2>
+          </div>
+          <button id="pickerBtn" class="btn btn-secondary" type="button">انتخاب المان از صفحه</button>
+          <div id="pickerResultBox" class="picker-result hidden">
+            <div id="pickerMeta" class="profile-sub"></div>
+            <div class="picker-code-row">
+              <code id="pickerSelectorOutput" class="ltr-code"></code>
+              <button id="copySelectorBtn" class="btn btn-xs btn-primary" type="button">کپی</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- EXTRA VIEW C: درباره سیدا دسک -->
+      <div id="tabPanelAbout" class="tab-panel hidden">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">درباره سیدا دسک</h2>
+            <span class="meta-chip">v1.7 · MIT</span>
+          </div>
+          <div class="about-body">
+            <p><strong>سیدا دسک</strong> یک افزونه ۱۰۰٪ محلی و متن‌باز برای سامانه سیدا (<code>sida.medu.ir</code>) است که هم امکانات <strong>مدیریت مدرسه</strong> (تعریف دروس، تخصیص دبیر، انتخاب واحد هوشمند، حذف امن، کنترل نمرات و چکاپ مدرسه) و هم <strong>پنل دبیر</strong> (ثبت گروهی و بررسی نمرات) را در یک محیط یکپارچه گرد آورده است.</p>
+            <ul class="about-list">
+              <li><strong>توسعه‌دهنده:</strong> محمدرسول محمدی (Mohammadrasoul Mohammadi)</li>
+              <li><strong>گیت‌هاب پروژه:</strong> <a href="https://github.com/mohammadimr6156/sidadesk" target="_blank" rel="noopener noreferrer">github.com/mohammadimr6156/sidadesk</a></li>
+              <li><strong>ایمیل:</strong> <code>mohammadimr6156@gmail.com</code></li>
+              <li><strong>حریم خصوصی:</strong> تمامی عملیات در مرورگر شما انجام می‌شود و هیچ داده‌ای به سرور خارجی ارسال نمی‌گردد.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Collapsible Live Log Drawer -->
+    <section class="bottom-log-drawer" id="bottomLogDrawer">
+      <button id="toggleLogDrawerBtn" class="log-drawer-handle" type="button" aria-expanded="false" title="باز یا بسته کردن گزارش زنده">
+        <span class="drawer-line"></span>
+        <span class="drawer-pill">
+          <svg id="logDrawerArrow" class="ic ic-xs drawer-chevron" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+          <span id="logDrawerLabel">گزارش زنده</span>
+          <span id="logUnreadBadge" class="unread-dot hidden">0</span>
+        </span>
+        <span class="drawer-line"></span>
+      </button>
+
+      <div id="logDrawerBody" class="log-drawer-body hidden">
+        <div class="log-drawer-toolbar">
+          <span class="log-drawer-title">رویدادهای زنده</span>
+          <div class="log-drawer-actions">
+            <button id="exportErrorsBtn" class="btn btn-xs btn-outline-danger hidden" disabled type="button">خطاهای اکسل</button>
+            <button id="clearLogBtn" class="btn btn-xs btn-ghost" type="button">پاک کردن</button>
+          </div>
+        </div>
+        <div id="logContainer" class="log-container" role="log" aria-live="polite">
+          <div class="log-empty">هنوز رویدادی ثبت نشده است.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>سیدا دسک v1.7 — محمدرسول محمدی</span>
+      <span>۱۰۰٪ محلی</span>
+    </footer>
   </div>
 
   <script src="file-parser.js"></script>
+  <script src="score-engine.js"></script>
   <script src="popup.js"></script>
   <script src="manage-ui.js"></script>
   <script src="audit-ui.js"></script>
+  <script src="teacher-ui.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title SidaDesk - Quick Chrome Installer (v1.5)
+title SidaDesk - Quick Chrome Installer (v1.7)
 color 0B
 
 set "SRC=%~dp0"
@@ -36,6 +36,9 @@ for %%F in (
     popup.js
     manage-ui.js
     audit-ui.js
+    teacher-ui.js
+    score-engine.js
+    score-bridge.js
     unit-bridge.js
     file-parser.js
     selectors.js

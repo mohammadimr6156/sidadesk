@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Sida API Bridge (v1.5)
+ * SidaDesk — MAIN World Sida API Bridge (v1.7)
  *
  * Uses Sida's authenticated AngularJS 1.x `dataService` & `$http` to power:
  * 1. Unified school data loading (Grades, Classes, Students, All CourseGroups, Official Poodemani CourseGroups, Teachers).
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.5';
+  const BRIDGE_VERSION = '1.7';
   if (window.__SD_SIDA_UNIT_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_UNIT_BRIDGE_VERSION__ = BRIDGE_VERSION;
 

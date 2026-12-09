@@ -730,6 +730,39 @@
       return true;
     }
 
+    if (message.type === 'SCORE_BRIDGE_CALL') {
+      const requestId = `sd_s_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      let settled = false;
+
+      const onMsg = (event) => {
+        if (event.source !== window || !event.data || event.data.__sdScoreReply !== true) return;
+        if (event.data.requestId !== requestId) return;
+        settled = true;
+        window.removeEventListener('message', onMsg);
+        sendResponse(event.data);
+      };
+
+      window.addEventListener('message', onMsg);
+      window.postMessage(
+        {
+          __sdScoreCmd: true,
+          action: message.action,
+          payload: message.payload || {},
+          requestId
+        },
+        '*'
+      );
+
+      setTimeout(() => {
+        if (!settled) {
+          window.removeEventListener('message', onMsg);
+          sendResponse({ ok: false, error: 'زمان پاسخ‌گویی پل ثبت نمره (score-bridge) به پایان رسید.' });
+        }
+      }, message.timeoutMs || 35000);
+
+      return true;
+    }
+
     return false;
   });
 
