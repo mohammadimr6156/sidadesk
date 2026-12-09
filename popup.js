@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Unified Core Controller (v1.7)
+ * SidaDesk — Unified Core Controller (v1.8)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Manages:
@@ -708,7 +708,7 @@
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '1.7',
+      schemaVersion: '1.8',
       exportedAt: null,
       portal: { origin: '', title: '', frameworks: [] },
       navigationTree: [],

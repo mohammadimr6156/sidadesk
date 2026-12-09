@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title SidaDesk - Quick Chrome Installer (v1.7)
+title SidaDesk - Quick Chrome Installer (v1.8)
 color 0B
 
 set "SRC=%~dp0"

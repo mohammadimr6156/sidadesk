@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Teacher Panel Controller (v1.7)
+ * SidaDesk — Teacher Panel Controller (v1.8)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Powers the integrated Teacher Role Workspace:

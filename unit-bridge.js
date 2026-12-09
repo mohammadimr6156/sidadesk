@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Sida API Bridge (v1.7)
+ * SidaDesk — MAIN World Sida API Bridge (v1.8)
  *
  * Uses Sida's authenticated AngularJS 1.x `dataService` & `$http` to power:
  * 1. Unified school data loading (Grades, Classes, Students, All CourseGroups, Official Poodemani CourseGroups, Teachers).
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.7';
+  const BRIDGE_VERSION = '1.8';
   if (window.__SD_SIDA_UNIT_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_UNIT_BRIDGE_VERSION__ = BRIDGE_VERSION;
 
@@ -21,8 +21,31 @@
     groupTypes: [],
     groupModelTypes: [],
     poodemaniTopicUrl: null,
-    poodemaniTopicsByKey: new Map()
+    poodemaniTopicsByKey: new Map(),
+    poodemaniCheckByKey: new Map()
   };
+
+  async function checkIsPoodemaniCourse(services, majorId, courseId) {
+    if (!majorId || !courseId) return false;
+    const key = `${Number(majorId)}:${Number(courseId)}`;
+    if (cache.poodemaniCheckByKey.has(key)) return cache.poodemaniCheckByKey.get(key);
+    try {
+      const raw = await postHttpJson(
+        services,
+        'api/CourseGroup/CheckPoodemani',
+        { majorId: Number(majorId), courseId: Number(courseId) },
+        10000
+      );
+      const val =
+        raw && typeof raw === 'object' && 'resultCode' in raw
+          ? raw.resultCode === 0 && Boolean(raw.data)
+          : Boolean(raw);
+      cache.poodemaniCheckByKey.set(key, val);
+      return val;
+    } catch (_) {
+      return false;
+    }
+  }
 
   // Exact Sida studentStateTypeId values excluded from grade entry (from scoreClassController & poodemaniScoreClassController)
   const NON_SCORED_STUDENT_STATES = new Set([2, 4, 6, 7, 11, 12, 13]);
@@ -169,10 +192,17 @@
       } catch (_) {}
     }
     if (raw && typeof raw === 'object') {
-      const arr = raw.data || raw.Data || raw.items || raw.Items || raw.result || raw.Result;
-      if (Array.isArray(arr)) {
-        const total = raw.total || raw.Total || raw.count || raw.Count || arr.length;
-        return { items: arr, total };
+      const candidate = raw.data || raw.Data || raw.items || raw.Items || raw.result || raw.Result;
+      if (Array.isArray(candidate)) {
+        const total = raw.total || raw.Total || raw.count || raw.Count || candidate.length;
+        return { items: candidate, total };
+      }
+      if (candidate && typeof candidate === 'object') {
+        const nested = candidate.data || candidate.Data || candidate.records || candidate.items;
+        if (Array.isArray(nested)) {
+          const total = candidate.total || candidate.Total || candidate.count || raw.total || nested.length;
+          return { items: nested, total };
+        }
       }
     }
     return { items: [], total: 0 };
@@ -319,11 +349,43 @@
       }
     }
 
+    // Authoritative per-course Poodemani check via Sida's official api/CourseGroup/CheckPoodemani
+    const uniquePairs = [];
+    const seenPairs = new Set();
+    for (const cg of allCourseGroupsRaw || []) {
+      const id = Number(cg.id ?? cg.courseGroupId);
+      if (poodemaniIdSet.has(id) || Number(cg.courseFlagTypeId || 0) >= 5 || cg.isPoodemani === true) continue;
+      if (cg.majorId && cg.courseId) {
+        const pairKey = `${Number(cg.majorId)}:${Number(cg.courseId)}`;
+        if (!seenPairs.has(pairKey)) {
+          seenPairs.add(pairKey);
+          uniquePairs.push({ majorId: Number(cg.majorId), courseId: Number(cg.courseId), key: pairKey });
+        }
+      }
+    }
+
+    const poodemaniByPair = new Map();
+    for (let i = 0; i < uniquePairs.length; i += 8) {
+      const slice = uniquePairs.slice(i, i + 8);
+      await Promise.all(
+        slice.map(async (p) => {
+          const isPood = await checkIsPoodemaniCourse(services, p.majorId, p.courseId);
+          poodemaniByPair.set(p.key, isPood);
+        })
+      );
+    }
+
     const allCourseGroups = [];
     const seenCgIds = new Set();
     for (const cg of allCourseGroupsRaw || []) {
       const id = Number(cg.id ?? cg.courseGroupId);
-      const isPood = poodemaniIdSet.has(id) || Number(cg.courseFlagTypeId || 0) >= 5 || cg.isPoodemani === true;
+      const pairKey = cg.majorId && cg.courseId ? `${Number(cg.majorId)}:${Number(cg.courseId)}` : '';
+      const isPood =
+        poodemaniIdSet.has(id) ||
+        Boolean(pairKey && poodemaniByPair.get(pairKey)) ||
+        Number(cg.courseFlagTypeId || 0) >= 5 ||
+        cg.isPoodemani === true;
+      if (isPood && id) poodemaniIdSet.add(id);
       allCourseGroups.push({ ...cg, __isPoodemani: isPood });
       if (id) seenCgIds.add(id);
     }
@@ -850,6 +912,18 @@
    */
   async function handleGetNonPoodemaniScores({ courseGroup, wantShifts, customNoContinuousKeywords }) {
     const services = getAngularServices();
+
+    // Safeguard: double-check authoritative CheckPoodemani (cached) so no Poodemani course can ever leak in
+    if (courseGroup?.__isPoodemani || (await checkIsPoodemaniCourse(services, courseGroup?.majorId, courseGroup?.courseId))) {
+      return {
+        ok: true,
+        skippedPoodemani: true,
+        courseKind: 'poodemani',
+        allowedSlots: { mostamar1: false, nimeh1: false, mostamar2: false, nimeh2: false },
+        rows: []
+      };
+    }
+
     const slotPolicy = resolveApplicableNonPoodemaniSlots(services, courseGroup, customNoContinuousKeywords);
 
     const shiftsToFetch = [];
@@ -887,6 +961,7 @@
         const existing = byStudentId.get(sid) || {
           studentId: r.studentId ?? r.id,
           studentName: `${r.name || r.studentFirstName || r.firstName || ''} ${r.lName || r.studentLastName || r.lastName || ''}`.trim() || sid,
+          groupModelTypeId: Number(r.groupModelTypeId || 0),
           scores: {},
           absences: {}
         };

@@ -4,6 +4,14 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v1.8] - 2026-12-10
+### Fixed
+- **Authoritative Poodemani Course Detection (`unit-bridge.js`):** added batched & cached per-course `api/CourseGroup/CheckPoodemani` verification during `LOAD_ALL_SCHOOL_DATA` plus an extra safeguard inside `GET_NON_POODEMANI_SCORES`, preventing technical/vocational Poodemani courses omitted by `GetPoodemaniCourseGroupByClassRoom` from ever leaking into Non-Poodemani score auditing.
+- **Exact Sida Score Value Semantics in Non-Poodemani Auditor (`audit-ui.js` & `unit-bridge.js`):** aligned Manager-mode Non-Poodemani score classification with Sida's actual `GetCourseScoreByCourseGroupForScore` storage rules — `0` and `null`/empty are now properly flagged as **عدم ثبت نمره (missing)** instead of false zero scores, `0.01` is accurately flagged as **نمره صفر (0)** instead of decimal, and Sida special codes (`90`, `91`, `92`, `97`, `98`) plus `nimeh2` جاری (`groupModelTypeId` 2/3) are automatically excluded.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v1.8`.
+
 ## [v1.7] - 2026-12-09
 ### Changed
 - **Cleaner Main Workspace (Role Switch Moved Strictly to `⋮` Menu):** removed the middle role switcher bar from below the Sync Bar so primary tabs sit directly under the Sync Bar with zero visual clutter.

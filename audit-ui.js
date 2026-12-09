@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.7)
+ * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.8)
  * Powers:
  *  - Tab 5A (sc*): نمرات غیرپودمانی (exact Sida api/courseScore/GetCourseScoreByCourseGroupForScore: mostamar1/nimeh1/mostamar2/nimeh2)
  *  - Tab 5B (ps*): نمرات پودمانی (exact Sida api/TopicScore/GetCourseScoreByCourseGroupForPoodemani: پودمان ۱ تا ۵ جداگانه)
@@ -47,6 +47,8 @@
       return false;
     });
   }
+
+  const SPECIAL_SCORE_CODES = new Set([90, 91, 92, 97, 98]);
 
   function isNonIntegerDecimal(num) {
     return Number.isFinite(num) && Math.abs(num - Math.round(num)) > 1e-6;
@@ -281,6 +283,7 @@
               stopPromise
             ]);
             if (res === '__STOPPED__' || scState.isStopped) return;
+            if (res.skippedPoodemani) return;
 
             const rows = res.rows || [];
             const allowed = res.allowedSlots || { mostamar1: true, nimeh1: true, mostamar2: true, nimeh2: true };
@@ -309,22 +312,34 @@
               const missingStudents = [];
               const zeroStudents = [];
               const decimalStudents = [];
+              let eligibleCount = 0;
 
               for (const row of rows) {
                 if (row.absences && Number(row.absences[slot] || 0) > 1) continue;
+                if (slot === 'nimeh2' && (Number(row.groupModelTypeId) === 2 || Number(row.groupModelTypeId) === 3)) continue;
 
                 const rawVal = row.scores ? row.scores[slot] : undefined;
                 const sName = row.studentName || String(row.studentId);
 
-                if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') {
+                // In Sida GetCourseScoreByCourseGroupForScore: null, empty, or 0 means UNENTERED (missing)!
+                if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '' || Number(rawVal) === 0) {
+                  eligibleCount++;
                   if (checkMissing) missingStudents.push(sName);
                   continue;
                 }
 
                 const num = Number(rawVal);
                 if (!Number.isFinite(num)) continue;
+                if (SPECIAL_SCORE_CODES.has(num)) continue;
 
-                if (checkZero && num === 0) zeroStudents.push(sName);
+                eligibleCount++;
+
+                // In Sida, actual score zero (0) is stored as 0.01!
+                if (Math.abs(num - 0.01) < 1e-4) {
+                  if (checkZero) zeroStudents.push(sName);
+                  continue;
+                }
+
                 if (checkDecimal && isNonIntegerDecimal(num)) decimalStudents.push(`${sName} (${rawVal})`);
               }
 
@@ -332,9 +347,9 @@
                 totalMissing += missingStudents.length;
                 cardMissing = true;
                 issues.push(
-                  missingStudents.length === rows.length
+                  eligibleCount > 0 && missingStudents.length === eligibleCount
                     ? `${pLabel}: نمره برای کل کلاس ثبت نشده (${missingStudents.length} نفر)`
-                    : `${pLabel}: عدم ثبت نمره برای ${missingStudents.length} از ${rows.length} نفر (${missingStudents.slice(0, 4).join('، ')}${missingStudents.length > 4 ? ' و...' : ''})`
+                    : `${pLabel}: عدم ثبت نمره برای ${missingStudents.length} از ${eligibleCount || rows.length} نفر (${missingStudents.slice(0, 4).join('، ')}${missingStudents.length > 4 ? ' و...' : ''})`
                 );
                 scState.csvRows.push({
                   'نام دبیر': tName,
@@ -344,7 +359,7 @@
                   'دوره': pLabel,
                   'نوع خطا': 'عدم ثبت نمره',
                   'تعداد': missingStudents.length,
-                  'جزئیات دانش‌آموزان': missingStudents.length === rows.length ? 'کل کلاس' : missingStudents.join(' | ')
+                  'جزئیات دانش‌آموزان': eligibleCount > 0 && missingStudents.length === eligibleCount ? 'کل کلاس' : missingStudents.join(' | ')
                 });
               }
 
