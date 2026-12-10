@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Sida Teacher Score API Bridge (v1.8)
+ * SidaDesk — MAIN World Sida Teacher Score API Bridge (v2.3)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Uses Sida's authenticated AngularJS 1.x $http / dataService / scoreComputService
@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.8';
+  const BRIDGE_VERSION = '2.3';
   if (window.__SD_SIDA_SCORE_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_SCORE_BRIDGE_VERSION__ = BRIDGE_VERSION;
 
@@ -467,12 +467,16 @@
     }
   }
 
-  async function loadTeacherContext() {
+  async function loadTeacherContext({ staticDb = null } = {}) {
     const services = getAngularServices();
     const uc = (services.$rootScope && services.$rootScope.userContext) || {};
     const roleTypeId = Number(uc.roleTypeId || 0);
     const isManager = MANAGER_ROLE_TYPES.has(roleTypeId);
     const isTeacher = TEACHER_ROLE_TYPES.has(roleTypeId) || !isManager;
+
+    const staticPoodPairs = new Set((staticDb?.poodemaniPairs || []).map(String));
+    const staticPoodCourseIds = new Set((staticDb?.poodemaniCourseIds || []).map(Number).filter(Boolean));
+    const staticPoodOfficialCodes = new Set((staticDb?.poodemaniOfficialCodes || []).map((s) => String(s || '').trim()).filter(Boolean));
 
     const endpoint = isManager
       ? 'api/CourseGroup/GetCourseGroupByClassRoom'
@@ -527,7 +531,13 @@
 
     const normalizedGroups = allGroups.map((g) => {
       const pairKey = `${g.majorId}:${g.courseId}`;
-      const isPoodemani = Boolean(poodemaniMap.get(pairKey));
+      const oCode = String(g.officialCourseId || g.courseCode || '').trim();
+      const isPoodemani =
+        Boolean(poodemaniMap.get(pairKey)) ||
+        staticPoodPairs.has(pairKey) ||
+        staticPoodCourseIds.has(Number(g.courseId)) ||
+        Boolean(oCode && staticPoodOfficialCodes.has(oCode)) ||
+        Number(g.courseFlagTypeId || 0) >= 5;
       const rules = getAllowedPeriodsForCourseGroup(services, g, specificSchool);
       const cleanTitle = normalizeFa(g.title || `${g.courseId}`);
       const teacherName = normalizeFa(`${g.name || ''} ${g.lName || ''}`);
@@ -856,7 +866,7 @@
     }
 
     if (action === 'LOAD_TEACHER_CONTEXT') {
-      loadTeacherContext()
+      loadTeacherContext(payload || {})
         .then((res) => reply(true, res))
         .catch((err) => reply(false, null, err?.message || String(err)));
       return;

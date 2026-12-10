@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Teacher Panel Controller (v1.8)
+ * SidaDesk — Teacher Panel Controller (v2.3)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Powers the integrated Teacher Role Workspace:
@@ -293,7 +293,8 @@
   async function loadTeacherContext() {
     panel.appendLog('info', 'در حال همگام‌سازی کلاس‌ها و دروس دبیر از سیدا...');
     try {
-      const data = await callScoreBridge('LOAD_TEACHER_CONTEXT', {}, 45000);
+      const staticDb = typeof panel.getStaticDb === 'function' ? panel.getStaticDb() : null;
+      const data = await callScoreBridge('LOAD_TEACHER_CONTEXT', { staticDb }, 45000);
       state.loaded = true;
       state.context = data;
       state.courseGroups = data.courseGroups || [];

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سیدا دسک — v1.8</title>
+  <title>سیدا دسک — v2.3</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -31,6 +31,14 @@
                 <span id="roleToggleText" class="role-switch-text">مدیر</span>
               </span>
             </label>
+            <div class="more-divider"></div>
+            <button class="more-item" role="menuitem" id="syncStaticTablesBtn" type="button">
+              <span class="more-item-head">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+                <span id="syncStaticTablesTitle">بروزرسانی جداول ثابت سیدا</span>
+              </span>
+              <span id="syncStaticTablesSub" class="more-sub">دیتابیس دروس پودمانی و مشخصات دروس</span>
+            </button>
             <div class="more-divider"></div>
             <button class="more-item" role="menuitem" data-extra="scanner" type="button">
               <span class="more-item-head">
@@ -67,7 +75,7 @@
         <div class="brand-row">
           <span class="brand-monogram" aria-hidden="true">SD</span>
           <h1 class="brand-wordmark">سیدا دسک</h1>
-          <span class="version-pill">v1.8</span>
+          <span class="version-pill">v2.3</span>
         </div>
         <p class="brand-subtitle">میز کار یکپارچه مدیریت و ثبت نمره سیدا</p>
         <span id="connectionStatus" class="status-pill status-checking">
@@ -543,8 +551,15 @@
           </div>
 
           <div class="list-toolbar">
-            <span class="preview-label">نتایج</span>
-            <span id="scResultCountBadge" class="count-badge">0 مورد</span>
+            <div class="toolbar-right-group">
+              <span class="preview-label">نتایج</span>
+              <span id="scResultCountBadge" class="count-badge">0 مورد</span>
+            </div>
+            <label class="view-mode-switch" id="scGroupByTeacherLabel" for="scGroupByTeacherCheck" title="جابه‌جایی نمایش نتایج بین تفکیک درس/کلاس و تجمیع بر اساس دبیر">
+              <input type="checkbox" id="scGroupByTeacherCheck" />
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span id="scGroupByTeacherText" class="view-switch-text">درس / کلاس</span>
+            </label>
           </div>
 
           <div id="scResultsContainer" class="checklist-box checklist-box-lg">
@@ -618,8 +633,15 @@
           </div>
 
           <div class="list-toolbar">
-            <span class="preview-label">نتایج</span>
-            <span id="psResultCountBadge" class="count-badge">0 مورد</span>
+            <div class="toolbar-right-group">
+              <span class="preview-label">نتایج</span>
+              <span id="psResultCountBadge" class="count-badge">0 مورد</span>
+            </div>
+            <label class="view-mode-switch" id="psGroupByTeacherLabel" for="psGroupByTeacherCheck" title="جابه‌جایی نمایش نتایج بین تفکیک درس/کلاس و تجمیع بر اساس دبیر">
+              <input type="checkbox" id="psGroupByTeacherCheck" />
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span id="psGroupByTeacherText" class="view-switch-text">درس / کلاس</span>
+            </label>
           </div>
 
           <div id="psResultsContainer" class="checklist-box checklist-box-lg">
@@ -1106,7 +1128,7 @@
         <section class="card">
           <div class="card-header">
             <h2 class="card-title">درباره سیدا دسک</h2>
-            <span class="meta-chip">v1.8 · MIT</span>
+            <span class="meta-chip">v2.3 · MIT</span>
           </div>
           <div class="about-body">
             <p><strong>سیدا دسک</strong> یک افزونه ۱۰۰٪ محلی و متن‌باز برای سامانه سیدا (<code>sida.medu.ir</code>) است که هم امکانات <strong>مدیریت مدرسه</strong> (تعریف دروس، تخصیص دبیر، انتخاب واحد هوشمند، حذف امن، کنترل نمرات و چکاپ مدرسه) و هم <strong>پنل دبیر</strong> (ثبت گروهی و بررسی نمرات) را در یک محیط یکپارچه گرد آورده است.</p>
@@ -1148,7 +1170,7 @@
     </section>
 
     <footer class="app-footer">
-      <span>سیدا دسک v1.8 — محمدرسول محمدی</span>
+      <span>سیدا دسک v2.3 — محمدرسول محمدی</span>
       <span>۱۰۰٪ محلی</span>
     </footer>
   </div>

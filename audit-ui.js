@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v1.8)
+ * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v2.3)
  * Powers:
  *  - Tab 5A (sc*): نمرات غیرپودمانی (exact Sida api/courseScore/GetCourseScoreByCourseGroupForScore: mostamar1/nimeh1/mostamar2/nimeh2)
  *  - Tab 5B (ps*): نمرات پودمانی (exact Sida api/TopicScore/GetCourseScoreByCourseGroupForPoodemani: پودمان ۱ تا ۵ جداگانه)
@@ -54,7 +54,22 @@
     return Number.isFinite(num) && Math.abs(num - Math.round(num)) > 1e-6;
   }
 
-  function renderScoreCards(containerEl, badgeEl, groupedCards, kindLabelMap) {
+  const expandedTeachersByContainer = new WeakMap();
+
+  function getExpandedTeacherSet(containerEl) {
+    let set = expandedTeachersByContainer.get(containerEl);
+    if (!set) {
+      set = new Set();
+      expandedTeachersByContainer.set(containerEl, set);
+    }
+    return set;
+  }
+
+  function clearExpandedTeachers(containerEl) {
+    if (containerEl) expandedTeachersByContainer.delete(containerEl);
+  }
+
+  function renderScoreCards(containerEl, badgeEl, groupedCards, kindLabelMap, groupByTeacher = false) {
     containerEl.innerHTML = '';
 
     if (groupedCards.length === 0) {
@@ -67,14 +82,114 @@
     }
 
     // Sort teacher-first alphabetically in Persian
-    groupedCards.sort((a, b) => {
+    const sortedCards = groupedCards.slice().sort((a, b) => {
       const tCmp = a.teacherName.localeCompare(b.teacherName, 'fa');
       if (tCmp !== 0) return tCmp;
       return a.courseWithClass.localeCompare(b.courseWithClass, 'fa');
     });
 
     const frag = document.createDocumentFragment();
-    for (const card of groupedCards) {
+
+    if (groupByTeacher) {
+      const byTeacher = new Map();
+      for (const card of sortedCards) {
+        const key = card.teacherName || 'بدون دبیر';
+        if (!byTeacher.has(key)) byTeacher.set(key, []);
+        byTeacher.get(key).push(card);
+      }
+
+      const expandedSet = getExpandedTeacherSet(containerEl);
+
+      for (const [tName, tCards] of byTeacher.entries()) {
+        const hasSevere = tCards.some((c) => c.hasMissing || c.hasZero);
+        let isExpanded = expandedSet.has(tName);
+
+        const box = document.createElement('div');
+        box.className = `result-card teacher-card ${hasSevere ? 'result-card-err' : 'result-card-warn'}${isExpanded ? '' : ' is-collapsed'}`;
+
+        const head = document.createElement('div');
+        head.className = 'teacher-card-head';
+        head.setAttribute('role', 'button');
+        head.tabIndex = 0;
+        head.setAttribute('aria-expanded', String(isExpanded));
+        head.title = 'برای باز یا بسته کردن لیست کلاس‌های این دبیر کلیک کنید';
+
+        const rightPart = document.createElement('div');
+        rightPart.className = 'teacher-card-head-right';
+        rightPart.innerHTML = `<span class="teacher-chevron" aria-hidden="true"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>${panel.svgIcon('user')} <strong>${escapeHtml(tName)}</strong> <span class="count-badge">${tCards.length} کلاس/درس</span>`;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-xs btn-ghost';
+        copyBtn.textContent = 'کپی';
+        copyBtn.title = 'کپی لیست موارد همین دبیر برای ارسال پیام';
+        copyBtn.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          const lines = [`گزارش نمرات — ${tName}:`];
+          for (const c of tCards) {
+            lines.push(`• ${c.courseWithClass}`);
+            for (const iss of c.issues) lines.push(`   - ${iss}`);
+          }
+          try {
+            await navigator.clipboard.writeText(lines.join('\n'));
+            copyBtn.textContent = 'کپی شد';
+            setTimeout(() => (copyBtn.textContent = 'کپی'), 1400);
+          } catch (_) {}
+        });
+
+        head.appendChild(rightPart);
+        head.appendChild(copyBtn);
+        box.appendChild(head);
+
+        const ul = document.createElement('ul');
+        ul.className = `teacher-sub-list${isExpanded ? '' : ' hidden'}`;
+        for (const c of tCards) {
+          const li = document.createElement('li');
+          li.className = 'teacher-sub-item';
+          const badgeTxt = kindLabelMap[c.courseKind] || c.courseKind || '';
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'teacher-sub-course';
+          titleDiv.innerHTML = `<span>${escapeHtml(c.courseWithClass)}</span>${badgeTxt ? ` <span class="chip">${escapeHtml(badgeTxt)}</span>` : ''}`;
+          li.appendChild(titleDiv);
+
+          const subUl = document.createElement('ul');
+          subUl.className = 'teacher-sub-issues';
+          for (const iss of c.issues) {
+            const subLi = document.createElement('li');
+            subLi.textContent = iss;
+            subUl.appendChild(subLi);
+          }
+          li.appendChild(subUl);
+          ul.appendChild(li);
+        }
+        box.appendChild(ul);
+
+        const toggleTeacherCard = () => {
+          isExpanded = !isExpanded;
+          if (isExpanded) expandedSet.add(tName);
+          else expandedSet.delete(tName);
+          box.classList.toggle('is-collapsed', !isExpanded);
+          ul.classList.toggle('hidden', !isExpanded);
+          head.setAttribute('aria-expanded', String(isExpanded));
+        };
+
+        head.addEventListener('click', toggleTeacherCard);
+        head.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            toggleTeacherCard();
+          }
+        });
+
+        frag.appendChild(box);
+      }
+
+      containerEl.appendChild(frag);
+      badgeEl.textContent = `${byTeacher.size} دبیر (${sortedCards.length} مورد)`;
+      return;
+    }
+
+    for (const card of sortedCards) {
       const box = document.createElement('div');
       box.className = `result-card ${card.hasMissing || card.hasZero ? 'result-card-err' : 'result-card-warn'}`;
 
@@ -96,7 +211,7 @@
     }
 
     containerEl.appendChild(frag);
-    badgeEl.textContent = `${groupedCards.length} درس دارای مورد`;
+    badgeEl.textContent = `${sortedCards.length} درس دارای مورد`;
   }
 
   /* =========================================================================
@@ -147,6 +262,9 @@
     statDecimal: document.getElementById('scStatDecimal'),
     exportCsvBtn: document.getElementById('scExportCsvBtn'),
     resultCountBadge: document.getElementById('scResultCountBadge'),
+    groupByTeacherLabel: document.getElementById('scGroupByTeacherLabel'),
+    groupByTeacherCheck: document.getElementById('scGroupByTeacherCheck'),
+    groupByTeacherText: document.getElementById('scGroupByTeacherText'),
     resultsContainer: document.getElementById('scResultsContainer')
   };
 
@@ -154,7 +272,9 @@
     isRunning: false,
     isStopped: false,
     stopSignalResolve: null,
-    csvRows: []
+    csvRows: [],
+    lastCards: [],
+    hasResult: false
   };
 
   const NON_POOD_PERIOD_LABELS = {
@@ -238,6 +358,9 @@
     scState.isRunning = true;
     scState.isStopped = false;
     scState.csvRows = [];
+    scState.lastCards = [];
+    scState.hasResult = false;
+    clearExpandedTeachers(scEls.resultsContainer);
     const stopPromise = new Promise((resolve) => {
       scState.stopSignalResolve = () => resolve('__STOPPED__');
     });
@@ -283,7 +406,21 @@
               stopPromise
             ]);
             if (res === '__STOPPED__' || scState.isStopped) return;
-            if (res.skippedPoodemani) return;
+            if (res.skippedPoodemani) {
+              if (res.promotedPoodemani && !cg.__isPoodemani) {
+                cg.__isPoodemani = true;
+                refreshPoodemaniSummary();
+              }
+              return;
+            }
+
+            if (res.vocationalDiag) {
+              const d = res.vocationalDiag;
+              panel.appendLog(
+                'info',
+                `مشخصات فنی درس «${panel.formatCourseFullName(cg)}»: courseId=${d.courseId}, majorId=${d.majorId}, scoreTypeId=${d.scoreTypeId}, flag=${d.courseFlagTypeId}`
+              );
+            }
 
             const rows = res.rows || [];
             const allowed = res.allowedSlots || { mostamar1: true, nimeh1: true, mostamar2: true, nimeh2: true };
@@ -427,20 +564,24 @@
       scEls.statZero.textContent = String(totalZero);
       scEls.statDecimal.textContent = String(totalDecimal);
       scEls.progressFill.style.width = `${Math.round((checkedCount / targetGroups.length) * 100)}%`;
+      scState.lastCards = groupedCards.slice();
       if (groupedCards.length > 0) {
-        renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS);
+        scState.hasResult = true;
+        renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS, Boolean(scEls.groupByTeacherCheck?.checked));
       }
     }
 
     scState.isRunning = false;
     scState.stopSignalResolve = null;
+    scState.lastCards = groupedCards.slice();
+    scState.hasResult = true;
     scEls.startBtn.disabled = false;
     scEls.stopBtn.disabled = true;
     scEls.exportCsvBtn.disabled = scState.csvRows.length === 0;
     scEls.stateBadge.className = scState.isStopped ? 'state-badge state-stopped' : 'state-badge state-done';
     scEls.stateBadge.textContent = scState.isStopped ? `متوقف شد (${checkedCount}/${targetGroups.length})` : 'بررسی تکمیل شد';
 
-    renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS);
+    renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS, Boolean(scEls.groupByTeacherCheck?.checked));
     panel.appendLog(
       'success',
       `پایان بررسی نمرات غیرپودمانی: ${checkedCount} از ${targetGroups.length} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
@@ -448,6 +589,16 @@
   }
 
   scEls.startBtn.addEventListener('click', runNonPoodemaniScoreAudit);
+  if (scEls.groupByTeacherCheck) {
+    scEls.groupByTeacherCheck.addEventListener('change', () => {
+      const byTeacher = Boolean(scEls.groupByTeacherCheck.checked);
+      if (scEls.groupByTeacherLabel) scEls.groupByTeacherLabel.classList.toggle('is-teacher-mode', byTeacher);
+      if (scEls.groupByTeacherText) scEls.groupByTeacherText.textContent = byTeacher ? 'تفکیک دبیر' : 'درس / کلاس';
+      if (scState.hasResult) {
+        renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, scState.lastCards, NON_POOD_KIND_LABELS, byTeacher);
+      }
+    });
+  }
   scEls.stopBtn.addEventListener('click', () => {
     scState.isStopped = true;
     if (scState.stopSignalResolve) scState.stopSignalResolve();
@@ -489,6 +640,9 @@
     statDecimal: document.getElementById('psStatDecimal'),
     exportCsvBtn: document.getElementById('psExportCsvBtn'),
     resultCountBadge: document.getElementById('psResultCountBadge'),
+    groupByTeacherLabel: document.getElementById('psGroupByTeacherLabel'),
+    groupByTeacherCheck: document.getElementById('psGroupByTeacherCheck'),
+    groupByTeacherText: document.getElementById('psGroupByTeacherText'),
     resultsContainer: document.getElementById('psResultsContainer')
   };
 
@@ -496,7 +650,9 @@
     isRunning: false,
     isStopped: false,
     stopSignalResolve: null,
-    csvRows: []
+    csvRows: [],
+    lastCards: [],
+    hasResult: false
   };
 
   function refreshPoodemaniSummary() {
@@ -559,6 +715,9 @@
     psState.isRunning = true;
     psState.isStopped = false;
     psState.csvRows = [];
+    psState.lastCards = [];
+    psState.hasResult = false;
+    clearExpandedTeachers(psEls.resultsContainer);
     const stopPromise = new Promise((resolve) => {
       psState.stopSignalResolve = () => resolve('__STOPPED__');
     });
@@ -632,25 +791,49 @@
               const zeroStudents = [];
               const decimalStudents = [];
 
+              // Dual-score Poodemani courses (e.g. 8-hour vocational courses) have BOTH valMostamar (0..5) + shayestegi/valPoodemani
+              const mostamarMissing = [];
+              const mostamarZero = [];
+              const mostamarDecimal = [];
+              const hasAnyMostamarInClass = rows.some((r) => {
+                if (Number(r.topicCourseGroupTypeId) === 2) return false;
+                if (Number(r.mostamarAbsenceTypeId || 1) > 1) return false;
+                const mv = r.valMostamar;
+                return mv !== null && mv !== undefined && String(mv).trim() !== '' && Number(mv) > 0;
+              });
+
               for (const row of rows) {
                 const rawVal = row.valPoodemani;
                 const sName = row.studentName || String(row.studentId);
 
                 if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '' || Number(rawVal) === 0) {
                   if (checkMissing) missingStudents.push(sName);
-                  continue;
+                } else {
+                  const num = Number(rawVal);
+                  if (Number.isFinite(num)) {
+                    if (Math.abs(num - 0.01) < 1e-4) {
+                      if (checkZero) zeroStudents.push(sName);
+                    } else if (checkDecimal && isNonIntegerDecimal(num)) {
+                      decimalStudents.push(`${sName} (${rawVal})`);
+                    }
+                  }
                 }
 
-                const num = Number(rawVal);
-                if (!Number.isFinite(num)) continue;
-
-                if (Math.abs(num - 0.01) < 1e-6) {
-                  if (checkZero) zeroStudents.push(sName);
-                  continue;
-                }
-
-                if (checkDecimal && isNonIntegerDecimal(num)) {
-                  decimalStudents.push(`${sName} (${rawVal})`);
+                // Dual-score continuous component check (valMostamar: 0.001 or 0.01 => zero, 0/null => missing when course uses valMostamar)
+                if (Number(row.topicCourseGroupTypeId) !== 2 && Number(row.mostamarAbsenceTypeId || 1) <= 1) {
+                  const rawM = row.valMostamar;
+                  if (rawM === null || rawM === undefined || String(rawM).trim() === '' || Number(rawM) === 0) {
+                    if (hasAnyMostamarInClass && checkMissing) mostamarMissing.push(sName);
+                  } else {
+                    const mNum = Number(rawM);
+                    if (Number.isFinite(mNum) && !SPECIAL_SCORE_CODES.has(mNum)) {
+                      if (Math.abs(mNum - 0.001) < 1e-5 || Math.abs(mNum - 0.01) < 1e-4) {
+                        if (checkZero) mostamarZero.push(sName);
+                      } else if (checkDecimal && isNonIntegerDecimal(mNum)) {
+                        mostamarDecimal.push(`${sName} (${rawM})`);
+                      }
+                    }
+                  }
                 }
               }
 
@@ -705,6 +888,56 @@
                   'جزئیات دانش‌آموزان': decimalStudents.join(' | ')
                 });
               }
+
+              if (mostamarMissing.length > 0) {
+                totalMissing += mostamarMissing.length;
+                cardMissing = true;
+                issues.push(
+                  `${pLabel} (مستمر پودمان): عدم ثبت مستمر برای ${mostamarMissing.length} نفر (${mostamarMissing.slice(0, 4).join('، ')}${mostamarMissing.length > 4 ? ' و...' : ''})`
+                );
+                psState.csvRows.push({
+                  'نام دبیر': tName,
+                  'نام درس': courseName,
+                  'کلاس': clsName,
+                  'پودمان': `${pLabel} (مستمر)`,
+                  'نوع خطا': 'عدم ثبت مستمر پودمان',
+                  'تعداد': mostamarMissing.length,
+                  'جزئیات دانش‌آموزان': mostamarMissing.join(' | ')
+                });
+              }
+
+              if (mostamarZero.length > 0) {
+                totalZero += mostamarZero.length;
+                cardZero = true;
+                issues.push(
+                  `${pLabel} (مستمر پودمان): نمره صفر مستمر برای ${mostamarZero.length} نفر (${mostamarZero.slice(0, 5).join('، ')}${mostamarZero.length > 5 ? ' و...' : ''})`
+                );
+                psState.csvRows.push({
+                  'نام دبیر': tName,
+                  'نام درس': courseName,
+                  'کلاس': clsName,
+                  'پودمان': `${pLabel} (مستمر)`,
+                  'نوع خطا': 'نمره صفر مستمر پودمان',
+                  'تعداد': mostamarZero.length,
+                  'جزئیات دانش‌آموزان': mostamarZero.join(' | ')
+                });
+              }
+
+              if (mostamarDecimal.length > 0) {
+                totalDecimal += mostamarDecimal.length;
+                issues.push(
+                  `${pLabel} (مستمر پودمان): نمره اعشاری مستمر برای ${mostamarDecimal.length} نفر (${mostamarDecimal.slice(0, 5).join('، ')}${mostamarDecimal.length > 5 ? ' و...' : ''})`
+                );
+                psState.csvRows.push({
+                  'نام دبیر': tName,
+                  'نام درس': courseName,
+                  'کلاس': clsName,
+                  'پودمان': `${pLabel} (مستمر)`,
+                  'نوع خطا': 'نمره اعشاری مستمر پودمان',
+                  'تعداد': mostamarDecimal.length,
+                  'جزئیات دانش‌آموزان': mostamarDecimal.join(' | ')
+                });
+              }
             }
 
             if (issues.length > 0) {
@@ -736,20 +969,24 @@
       psEls.statDecimal.textContent = String(totalDecimal);
       psEls.progressFill.style.width = `${Math.round((checkedCount / targetGroups.length) * 100)}%`;
       // Render findings live after every batch so user sees results immediately!
+      psState.lastCards = groupedCards.slice();
       if (groupedCards.length > 0) {
-        renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, groupedCards, { poodemani: 'پودمانی' });
+        psState.hasResult = true;
+        renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, groupedCards, { poodemani: 'پودمانی' }, Boolean(psEls.groupByTeacherCheck?.checked));
       }
     }
 
     psState.isRunning = false;
     psState.stopSignalResolve = null;
+    psState.lastCards = groupedCards.slice();
+    psState.hasResult = true;
     psEls.startBtn.disabled = false;
     psEls.stopBtn.disabled = true;
     psEls.exportCsvBtn.disabled = psState.csvRows.length === 0;
     psEls.stateBadge.className = psState.isStopped ? 'state-badge state-stopped' : 'state-badge state-done';
     psEls.stateBadge.textContent = psState.isStopped ? `متوقف شد (${checkedCount}/${targetGroups.length})` : 'بررسی تکمیل شد';
 
-    renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, groupedCards, { poodemani: 'پودمانی' });
+    renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, groupedCards, { poodemani: 'پودمانی' }, Boolean(psEls.groupByTeacherCheck?.checked));
     panel.appendLog(
       'success',
       `پایان بررسی نمرات پودمانی: ${checkedCount} از ${targetGroups.length} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
@@ -757,6 +994,16 @@
   }
 
   psEls.startBtn.addEventListener('click', runPoodemaniScoreAudit);
+  if (psEls.groupByTeacherCheck) {
+    psEls.groupByTeacherCheck.addEventListener('change', () => {
+      const byTeacher = Boolean(psEls.groupByTeacherCheck.checked);
+      if (psEls.groupByTeacherLabel) psEls.groupByTeacherLabel.classList.toggle('is-teacher-mode', byTeacher);
+      if (psEls.groupByTeacherText) psEls.groupByTeacherText.textContent = byTeacher ? 'تفکیک دبیر' : 'درس / کلاس';
+      if (psState.hasResult) {
+        renderScoreCards(psEls.resultsContainer, psEls.resultCountBadge, psState.lastCards, { poodemani: 'پودمانی' }, byTeacher);
+      }
+    });
+  }
   psEls.stopBtn.addEventListener('click', () => {
     psState.isStopped = true;
     if (psState.stopSignalResolve) psState.stopSignalResolve();

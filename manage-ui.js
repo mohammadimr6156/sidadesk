@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Management & Smart Unit Selection Controller (v1.8)
+ * SidaDesk — Management & Smart Unit Selection Controller (v2.3)
  * Powers the 4 primary Manager action tabs (controlled by the unified top Dry-Run switch):
  *  - Tab 1 (cs*): تعریف دروس کلاس (3-tier delete safety + Tri-State Master Checkbox)
  *  - Tab 2 (tc*): تخصیص معلم (default: teacher's + unassigned; toggle all for transfer)

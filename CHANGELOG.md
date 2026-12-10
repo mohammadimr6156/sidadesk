@@ -4,6 +4,52 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v2.3] - 2026-12-10
+### Added
+- **Collapsible Teacher Cards in Score Control (`audit-ui.js`, `styles.css`):** in `تفکیک دبیر` mode across both Non-Poodemani and Poodemani score checkers, each teacher card now defaults to a clean **collapsed** state with a smooth animated chevron arrow beside the teacher's name. Clicking the header (or chevron / Enter / Space) toggles the nested class/course list open or closed, while the **«کپی»** button works independently without toggling expansion, and user-expanded cards remain open during incremental live scans.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v2.3`.
+
+## [v2.2] - 2026-12-10
+### Added
+- **Teacher-Grouped Score Reports (`درس / کلاس` ↔ `تفکیک دبیر`) (`popup.html`, `styles.css`, `audit-ui.js`):** added a 2-state pill switch in the results toolbar of both Non-Poodemani and Poodemani score checkers. Toggling to **`تفکیک دبیر`** instantaneously merges findings by teacher — displaying each teacher once with their total count badge, nested class/course issues underneath, and a one-click **«کپی»** button to copy a ready-to-send reminder for that teacher without re-scanning.
+
+### Fixed
+- **Vocational Course Safeguards & Full Sida `scoreTypeId` Fallback (`unit-bridge.js` & `audit-ui.js`):**
+  - Backfills missing `cg.majorId` from matching `classRooms` prior to `CheckPoodemani`, `GetPoodemans`, and Static Tables checks.
+  - Added a direct `computeWeightsFallback` mirror of Sida's `scoreComputService` inside `resolveApplicableNonPoodemaniSlots` so `scoreTypeId` rules (2, 3, 4, 5, etc.) remain accurate even when Sida has not lazy-loaded `scoreComputService`.
+  - Added an `api/PoodemaniUnitSelection/GetPoodemaniCourseUnit` safeguard (`courseFlagTypeId >= 5`) for 6–10 digit vocational/competency courses (such as `35121301-طراح سایت`) to automatically exclude and promote them to Poodemani, plus clean diagnostic logging (`vocationalDiag`) in the live log drawer if any vocational course lacks Poodemani flags in Sida.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v2.2`.
+
+## [v2.1] - 2026-12-10
+### Fixed
+- **CourseId-Targeted Static Tables Sync (`unit-bridge.js` & `popup.js`):** `GetPoodemaniCourse` and `GetCourseAll` are now queried in targeted 25-course batches for the school's actual `courseId`s (plus per-major `{ id: majorId }` queries on `GetMajorCourseForGrid`), preventing pagination cutoffs from missing 8-digit vocational/competency courses (such as `35121301-طراح سایت`) and matching leading numeric codes from course titles as well.
+- **Direct Poodemani Topics Safeguard (`unit-bridge.js` & `audit-ui.js`):** added a cached `getCoursePoodemaniTopics` check inside `GET_NON_POODEMANI_SCORES` so any course that has Poodemani topics in Sida is automatically excluded from Non-Poodemani auditing and promoted to the Poodemani list immediately.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v2.1`.
+
+## [v2.0] - 2026-12-10
+### Fixed
+- **Eliminated Static Tables Sync Timeout (`unit-bridge.js` & `popup.js`):** replaced the monolithic parallel 4-table fetch (and timeout-less `dataService.get` on `api/major/Get`) with sequential, school-major-filtered `SYNC_STATIC_TABLE_STEP` requests backed by `getHttpJson`/`postHttpJson` hard timeouts and live step-by-step progress logging (`[۱/۴]` to `[۴/۴]`), isolating per-table errors so sync completes cleanly in a few seconds.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v2.0`.
+
+## [v1.9] - 2026-12-10
+### Added
+- **Local Sida Static Tables Database (`بروزرسانی جداول ثابت سیدا` inside `⋮` menu):** 100% read-only extractor that pulls Sida's official static reference tables (`api/poodemaniCourse/GetPoodemaniCourse`, `api/Course/GetCourseAll`, `api/MajorCourse/GetMajorCourseForGrid`, and `api/major/Get`) and caches them locally in `chrome.storage.local` with update date and course counts, powering both Manager and Teacher roles.
+- **Dual-Score Poodemani Auditing (`audit-ui.js` & `unit-bridge.js`):** detects 8-hour/dual-score vocational Poodemani courses that use both **`valMostamar`** (continuous 0–5 score, treating `0.001`/`0.01` as zero) and **`valPoodemani`**, auditing both components cleanly while automatically skipping non-attendance (`topicCourseGroupTypeId == 2`), absent (`mostamarAbsenceTypeId`/`shayestegiAbsenceTypeId > 1`), and previously passed (`isGhabool == 1`) students.
+
+### Fixed
+- **5-Source Poodemani & Shayestegi Classification (`unit-bridge.js` & `score-bridge.js`):** combines Sida's Static Tables DB (`GetPoodemaniCourse` + `courseFlagTypeId >= 5`), both mandatory & optional queries (`isOptionalCourse: false` & `true`) for `GetPoodemaniCourseGroupByClassRoom` and `GetShayestegiCourseGroupByClassRoom`, plus `CheckPoodemani` — eliminating leaks of vocational/competency courses (such as `35121301-طراح سایت`) into Non-Poodemani score reports.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v1.9`.
+
 ## [v1.8] - 2026-12-10
 ### Fixed
 - **Authoritative Poodemani Course Detection (`unit-bridge.js`):** added batched & cached per-course `api/CourseGroup/CheckPoodemani` verification during `LOAD_ALL_SCHOOL_DATA` plus an extra safeguard inside `GET_NON_POODEMANI_SCORES`, preventing technical/vocational Poodemani courses omitted by `GetPoodemaniCourseGroupByClassRoom` from ever leaking into Non-Poodemani score auditing.

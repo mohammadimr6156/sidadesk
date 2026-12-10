@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Unified Core Controller (v1.8)
+ * SidaDesk — Unified Core Controller (v2.3)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Manages:
@@ -19,6 +19,7 @@
   const STORAGE_KEY_DELAY = 'sd_sida_delay_ms';
   const STORAGE_KEY_BLUEPRINT = 'sd_sida_blueprint_v16';
   const STORAGE_KEY_ROLE = 'sd_active_role_v16';
+  const STORAGE_KEY_STATIC_DB = 'sd_static_tables_db_v19';
 
   const urlParams = new URLSearchParams(window.location.search);
   const isFullPageMode = urlParams.get('mode') === 'full';
@@ -34,6 +35,9 @@
     roleToggleCheck: document.getElementById('roleToggleCheck'),
     roleToggleText: document.getElementById('roleToggleText'),
     roleToggleSub: document.getElementById('roleToggleSub'),
+    syncStaticTablesBtn: document.getElementById('syncStaticTablesBtn'),
+    syncStaticTablesTitle: document.getElementById('syncStaticTablesTitle'),
+    syncStaticTablesSub: document.getElementById('syncStaticTablesSub'),
 
     // Global Top Dry-Run Switch
     globalDryRunCheck: document.getElementById('globalDryRunCheck'),
@@ -156,6 +160,7 @@
 
   const schoolStore = {
     loaded: false,
+    staticDb: null,
     userContext: {},
     gradeTypes: [],
     groupTypes: [],
@@ -637,6 +642,161 @@
     }
   }
 
+  function updateStaticDbMenuSummary() {
+    if (!els.syncStaticTablesSub) return;
+    const db = schoolStore.staticDb;
+    if (!db || !db.counts) {
+      els.syncStaticTablesSub.textContent = 'دیتابیس دروس پودمانی و مشخصات دروس';
+      return;
+    }
+    const pCount = db.counts.poodemaniCourses || db.counts.poodemaniPairs || 0;
+    const cCount = db.counts.courses || 0;
+    let dateStr = '';
+    try {
+      if (db.updatedAt) {
+        dateStr = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'short' }).format(new Date(db.updatedAt));
+      }
+    } catch (_) {
+      dateStr = String(db.updatedAt || '').slice(0, 10);
+    }
+    els.syncStaticTablesSub.textContent = `بروزشده (${dateStr || 'ذخیره‌شده'}) · ${pCount} پودمانی · ${cCount} درس`;
+  }
+
+  async function syncStaticTablesDatabase() {
+    if (!els.syncStaticTablesBtn || els.syncStaticTablesBtn.disabled) return;
+    const tab = await checkActiveTabConnection();
+    if (!tab) {
+      appendLog('error', 'اتصال به تب سیدا برقرار نشد. لطفاً ابتدا وارد سامانه سیدا شوید.');
+      setLogVisible(true);
+      closeMoreMenu();
+      return false;
+    }
+
+    els.syncStaticTablesBtn.disabled = true;
+    if (els.syncStaticTablesTitle) els.syncStaticTablesTitle.textContent = 'در حال دریافت جداول ثابت...';
+    closeMoreMenu();
+    setLogVisible(true);
+    appendLog('info', 'شروع استخراج مرحله‌به‌مرحله جداول ثابت سیدا برای رشته‌های مدرسه...');
+
+    try {
+      const knownMajorIds = Array.from(
+        new Set((schoolStore.classRooms || []).map((c) => Number(c.majorId)).filter(Boolean))
+      );
+      const knownCourseIds = Array.from(
+        new Set((schoolStore.allCourseGroups || []).map((g) => Number(g.courseId)).filter(Boolean))
+      );
+
+      const scope = await sendUnitBridgeCommand(
+        tab.id,
+        'SYNC_STATIC_TABLE_STEP',
+        { step: 'schoolScope', majorIds: knownMajorIds, courseIds: knownCourseIds },
+        18000
+      );
+      const majorIds = scope.majorIds || knownMajorIds;
+      const courseIds = scope.courseIds || knownCourseIds;
+      appendLog('info', `دامنه مدرسه: ${majorIds.length || 'کل مقطع'} رشته · ${courseIds.length || 'کل'} درس یکتا`);
+
+      let pood = { rowCount: 0, poodemaniPairs: [], poodemaniCourseIds: [], poodemaniOfficialCodes: [] };
+      try {
+        pood = await sendUnitBridgeCommand(
+          tab.id,
+          'SYNC_STATIC_TABLE_STEP',
+          { step: 'poodemani', majorIds, courseIds },
+          22000
+        );
+        appendLog('success', `[۱/۴] جدول دروس پودمانی دریافت شد (${pood.rowCount || 0} سطر، ${(pood.poodemaniCourseIds || []).length} درس).`);
+      } catch (e) {
+        appendLog('warn', `[۱/۴] جدول دروس پودمانی رد شد: ${e.message}`);
+      }
+
+      let mc = { rowCount: 0, majorCourseByPair: {}, poodemaniPairs: [], poodemaniCourseIds: [] };
+      try {
+        mc = await sendUnitBridgeCommand(
+          tab.id,
+          'SYNC_STATIC_TABLE_STEP',
+          { step: 'majorCourses', majorIds },
+          22000
+        );
+        appendLog('success', `[۲/۴] جدول درس تخصصی رشته‌های مدرسه دریافت شد (${mc.rowCount || 0} مورد).`);
+      } catch (e) {
+        appendLog('warn', `[۲/۴] جدول درس تخصصی رشته رد شد: ${e.message}`);
+      }
+
+      let crs = { rowCount: 0, courseSpecsById: {}, poodemaniCourseIds: [], poodemaniOfficialCodes: [] };
+      try {
+        crs = await sendUnitBridgeCommand(
+          tab.id,
+          'SYNC_STATIC_TABLE_STEP',
+          { step: 'courses', courseIds, stageTypeId: scope.stageTypeId },
+          22000
+        );
+        appendLog('success', `[۳/۴] مشخصات دروس مدرسه دریافت شد (${Object.keys(crs.courseSpecsById || {}).length} درس).`);
+      } catch (e) {
+        appendLog('warn', `[۳/۴] مشخصات دروس رد شد: ${e.message}`);
+      }
+
+      let maj = { rowCount: 0 };
+      try {
+        maj = await sendUnitBridgeCommand(
+          tab.id,
+          'SYNC_STATIC_TABLE_STEP',
+          { step: 'majors' },
+          15000
+        );
+        appendLog('success', `[۴/۴] مشخصات رشته‌ها دریافت شد (${maj.rowCount || 0} رشته).`);
+      } catch (e) {
+        appendLog('warn', `[۴/۴] مشخصات رشته‌ها رد شد: ${e.message}`);
+      }
+
+      const poodemaniPairs = Array.from(new Set([...(pood.poodemaniPairs || []), ...(mc.poodemaniPairs || [])]));
+      const poodemaniCourseIds = Array.from(
+        new Set([...(pood.poodemaniCourseIds || []), ...(mc.poodemaniCourseIds || []), ...(crs.poodemaniCourseIds || [])])
+      );
+      const poodemaniOfficialCodes = Array.from(new Set([...(pood.poodemaniOfficialCodes || []), ...(crs.poodemaniOfficialCodes || [])]));
+
+      const staticDb = {
+        schemaVersion: '2.3',
+        updatedAt: new Date().toISOString(),
+        stageTypeId: scope.stageTypeId || null,
+        stageTypeTitle: scope.stageTypeTitle || '',
+        timeYearTypeTitle: scope.timeYearTypeTitle || '',
+        counts: {
+          poodemaniRows: pood.rowCount || 0,
+          poodemaniCourses: poodemaniCourseIds.length,
+          poodemaniPairs: poodemaniPairs.length,
+          courses: Object.keys(crs.courseSpecsById || {}).length,
+          majorCourses: Object.keys(mc.majorCourseByPair || {}).length,
+          majors: maj.rowCount || 0
+        },
+        poodemaniPairs,
+        poodemaniCourseIds,
+        poodemaniOfficialCodes,
+        courseSpecsById: crs.courseSpecsById || {},
+        majorCourseByPair: mc.majorCourseByPair || {}
+      };
+
+      schoolStore.staticDb = staticDb;
+      try {
+        chrome.storage.local.set({ [STORAGE_KEY_STATIC_DB]: staticDb });
+      } catch (_) {}
+      updateStaticDbMenuSummary();
+      appendLog(
+        'success',
+        `دیتابیس جداول ثابت ذخیره شد: ${staticDb.counts.poodemaniCourses} درس پودمانی · ${staticDb.counts.courses} مشخصات درس · ${staticDb.counts.majorCourses} درس تخصصی رشته.`
+      );
+      if (schoolStore.loaded && activeRole === 'manager') {
+        await loadAllSchoolData();
+      }
+      return true;
+    } catch (err) {
+      appendLog('error', `خطا در بروزرسانی جداول ثابت سیدا: ${err.message}`);
+      return false;
+    } finally {
+      els.syncStaticTablesBtn.disabled = false;
+      if (els.syncStaticTablesTitle) els.syncStaticTablesTitle.textContent = 'بروزرسانی جداول ثابت سیدا';
+    }
+  }
+
   async function loadAllSchoolData() {
     const tab = await checkActiveTabConnection();
     if (!tab) {
@@ -647,7 +807,12 @@
 
     appendLog('info', 'در حال همگام‌سازی اطلاعات کامل مدرسه از سیدا...');
     try {
-      const res = await sendUnitBridgeCommand(tab.id, 'LOAD_ALL_SCHOOL_DATA', {}, 45000);
+      const res = await sendUnitBridgeCommand(
+        tab.id,
+        'LOAD_ALL_SCHOOL_DATA',
+        { staticDb: schoolStore.staticDb || null },
+        45000
+      );
       schoolStore.loaded = true;
       schoolStore.userContext = res.userContext || {};
       schoolStore.gradeTypes = res.gradeTypes || [];
@@ -708,7 +873,7 @@
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '1.8',
+      schemaVersion: '2.3',
       exportedAt: null,
       portal: { origin: '', title: '', frameworks: [] },
       navigationTree: [],
@@ -1080,6 +1245,8 @@
     downloadCSVFile,
     downloadRawFile,
     loadAllSchoolData,
+    syncStaticTablesDatabase,
+    getStaticDb: () => schoolStore.staticDb,
     switchMainTab,
     onSchoolDataLoaded: (cb) => schoolStore.listeners.push(cb),
     notifySchoolDataMutated: notifySchoolListeners,
@@ -1133,6 +1300,9 @@
   els.roleToggleCheck.addEventListener('change', () => {
     switchRole(els.roleToggleCheck.checked ? 'teacher' : 'manager');
   });
+  if (els.syncStaticTablesBtn) {
+    els.syncStaticTablesBtn.addEventListener('click', syncStaticTablesDatabase);
+  }
   els.moreMenuDropdown.querySelectorAll('[data-extra]').forEach((btn) => {
     btn.addEventListener('click', () => openExtraView(btn.getAttribute('data-extra')));
   });
@@ -1237,9 +1407,13 @@
     }
   });
 
-  chrome.storage.local.get([STORAGE_KEY_DELAY, STORAGE_KEY_BLUEPRINT, STORAGE_KEY_ROLE], (res) => {
+  chrome.storage.local.get([STORAGE_KEY_DELAY, STORAGE_KEY_BLUEPRINT, STORAGE_KEY_ROLE, STORAGE_KEY_STATIC_DB], (res) => {
     if (res && typeof res[STORAGE_KEY_DELAY] === 'number') els.delayInput.value = String(res[STORAGE_KEY_DELAY]);
     if (res && res[STORAGE_KEY_BLUEPRINT]?.pages) scanState.blueprint = res[STORAGE_KEY_BLUEPRINT];
+    if (res && res[STORAGE_KEY_STATIC_DB]) {
+      schoolStore.staticDb = res[STORAGE_KEY_STATIC_DB];
+      updateStaticDbMenuSummary();
+    }
     if (res && (res[STORAGE_KEY_ROLE] === 'teacher' || res[STORAGE_KEY_ROLE] === 'manager')) {
       switchRole(res[STORAGE_KEY_ROLE]);
     }
