@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Unified Core Controller (v2.3)
+ * SidaDesk — Unified Core Controller (v2.4)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Manages:
@@ -168,6 +168,7 @@
     classRooms: [],
     students: [],
     allCourseGroups: [],
+    hasScoreClassWhitelist: false,
     poodemaniCourseGroupIds: [],
     teachers: [],
     listeners: []
@@ -755,7 +756,7 @@
       const poodemaniOfficialCodes = Array.from(new Set([...(pood.poodemaniOfficialCodes || []), ...(crs.poodemaniOfficialCodes || [])]));
 
       const staticDb = {
-        schemaVersion: '2.3',
+        schemaVersion: '2.4',
         updatedAt: new Date().toISOString(),
         stageTypeId: scope.stageTypeId || null,
         stageTypeTitle: scope.stageTypeTitle || '',
@@ -821,6 +822,7 @@
       schoolStore.classRooms = res.classRooms || [];
       schoolStore.students = res.students || [];
       schoolStore.allCourseGroups = res.allCourseGroups || [];
+      schoolStore.hasScoreClassWhitelist = Boolean(res.hasScoreClassWhitelist);
       schoolStore.poodemaniCourseGroupIds = res.poodemaniCourseGroupIds || [];
       schoolStore.teachers = res.teachers || [];
 
@@ -873,7 +875,7 @@
 
   function createEmptyBlueprint() {
     return {
-      schemaVersion: '2.3',
+      schemaVersion: '2.4',
       exportedAt: null,
       portal: { origin: '', title: '', frameworks: [] },
       navigationTree: [],

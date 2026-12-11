@@ -99,7 +99,7 @@ console.log('Running SidaDesk verification suite...\n');
 await test('Manifest V3 structure, assets, and SidaDesk version sync', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '2.3');
+  assert.equal(manifest.version, '2.4');
   assert.equal(manifest.side_panel.default_path, 'popup.html');
 
   const requiredFiles = [
@@ -132,13 +132,13 @@ await test('Manifest V3 structure, assets, and SidaDesk version sync', () => {
   }
 
   const versionFile = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
-  assert.equal(versionFile, 'v2.3');
+  assert.equal(versionFile, 'v2.4');
 
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.ok(readme.includes('Version-v2.3-007AFF'), 'README version badge must match v2.3');
+  assert.ok(readme.includes('Version-v2.4-007AFF'), 'README version badge must match v2.4');
 
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  assert.ok(changelog.includes('## [v2.3]'), 'CHANGELOG must include v2.3');
+  assert.ok(changelog.includes('## [v2.4]'), 'CHANGELOG must include v2.4');
 });
 
 await test('Parse sample-data.csv with UTF-8 Persian characters', () => {

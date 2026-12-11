@@ -5,7 +5,7 @@
 **میز کار یکپارچه، ۱۰۰٪ محلی و متن‌باز مدیریت و ثبت نمره سامانه سیدا (آموزش و پرورش ایران)**
 
 ![Platform](https://img.shields.io/badge/Platform-Chrome%20Extension%20MV3-0284C7?style=for-the-badge&logo=googlechrome&logoColor=white)
-[![Version](https://img.shields.io/badge/Version-v2.3-007AFF?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/Version-v2.4-007AFF?style=flat-square)](#)
 [![Language](https://img.shields.io/badge/Written%20in-JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](#)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -47,7 +47,7 @@
 
 ---
 
-## ✨ شرح کامل امکانات نسخه `v2.3`
+## ✨ شرح کامل امکانات نسخه `v2.4`
 
 ### ۱. 📚 تعریف دروس کلاس
 - انتخاب هر کلاس با نام‌گذاری کامل (`[پایه] [رشته] ([کد])`) و مشاهده چک‌لیست تمام دروس مصوب آن پایه و رشته با وضعیت دقیق **`تعریف‌شده`** و **`تعریف‌نشده`**.
@@ -79,8 +79,8 @@
 - **📝 بخش نمرات غیرپودمانی:**
   - انتخاب هم‌زمان دوره‌ها: **`مستمر اول` | `ترم اول` | `مستمر دوم` | `ترم دوم`**.
   - انتخاب هم‌زمان خطاها: **`عدم ثبت نمره` | `نمره صفر (0)` | `نمره اعشاری (غیرصحیح)`** (هر عدد غیرصحیح).
-  - اتصال مستقیم به API رسمی ثبت نمره سیدا (`api/courseScore/GetCourseScoreByCourseGroupForScore`) و حذف ۱۰۰٪ خودکار دروس پودمانی.
-  - تشخیص هوشمند دروس بدون مستمر (از طریق سرویس داخلی `scoreComputService` و `scoreTypeId == 3` سیدا + کادر قابل ویرایش مثل `تربیت بدنی، انضباط، ورزش، کارآموزی`).
+  - اتصال مستقیم به لیست رسمی ثبت نمره کلاسی سیدا (`api/CourseGroup/GetCourseGroupByClassRoom`) و API ثبت نمره (`api/courseScore/GetCourseScoreByCourseGroupForScore`) با حذف ۱۰۰٪ خودکار دروس پودمانی.
+  - تشخیص ۱۰۰٪ مطابق سیدا برای دروس بدون مستمر (`scoreTypeId = 2` مثل `هنر`، `تربیت بدنی`، `انضباط` و `طراح سایت` و قواعد کامل `scoreComputService`) همراه با نوار اطلاع‌رسانی شفاف درباره دروس مستثنی‌شده در هر دوره.
   - مستثنی کردن خودکار دانش‌آموزان **غایب/معاف** (`absence > 1`) و **غیرفعال/منتقلی** (`studentStateTypeId` در `[2, 4, 6, 7, 11, 12, 13]`) جهت جلوگیری از خطای کاذب.
 
 - **🧩 بخش نمرات پودمانی:**
@@ -122,7 +122,7 @@
 ## 🚀 راهنمای نصب، آپدیت و استفاده
 
 ### روش ۱: نصب و آپدیت سریع روی ویندوز (پیشنهادی)
-1. آخرین فایل **`SidaDesk-v2.3-Windows.zip`** را از بخش **Releases** گیت‌هاب دانلود کرده و از حالت فشرده خارج (Extract) کنید.
+1. آخرین فایل **`SidaDesk-v2.4-Windows.zip`** را از بخش **Releases** گیت‌هاب دانلود کرده و از حالت فشرده خارج (Extract) کنید.
 2. روی فایل **`Install-SidaDesk.bat`** دابل‌کلیک کنید (فایل‌ها در مسیر امن `%LOCALAPPDATA%\SidaDesk` کپی/به‌روزرسانی می‌شوند، مسیر خودکار در کلیپ‌بورد کپی می‌شود و صفحه `chrome://extensions` باز می‌گردد).
 3. **اگر اولین بار نصب می‌کنید:** گزینه **Developer mode** (بالا راست) را روشن کنید، روی **Load unpacked** بزنید، در کادر آدرس `Ctrl + V` و `Enter` بزنید و **Select Folder** را انتخاب کنید.
 4. **اگر قبلاً نصب داشته‌اید و فقط آپدیت می‌کنید:** در صفحه `chrome://extensions` فقط کافی است روی دکمه **Reload (🔄)** کارت `SidaDesk` کلیک کنید!
@@ -138,8 +138,8 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build-release.ps1
 ```
 این دستور دو بسته تمیز در پوشه `release/` می‌سازد:
-- `SidaDesk-v2.3-Windows.zip` — بسته آماده برای **GitHub Releases** (شامل `Install-SidaDesk.bat` و دامنه `*://*.medu.ir/*`)
-- `SidaDesk-v2.3-ChromeWebStore.zip` — بسته تمیز آماده ارسال به **Chrome Web Store**
+- `SidaDesk-v2.4-Windows.zip` — بسته آماده برای **GitHub Releases** (شامل `Install-SidaDesk.bat` و دامنه `*://*.medu.ir/*`)
+- `SidaDesk-v2.4-ChromeWebStore.zip` — بسته تمیز آماده ارسال به **Chrome Web Store**
 
 ---
 

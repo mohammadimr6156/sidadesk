@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Integer Score Generation, Validation & CSV Engine (v2.3)
+ * SidaDesk — Integer Score Generation, Validation & CSV Engine (v2.4)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Strictly enforces integer scores in [1, 20] for Teacher Score Entry:

@@ -4,6 +4,17 @@ All notable changes to **SidaDesk (سیدا دسک)** by **Mohammadrasoul Mohamm
 
 ---
 
+## [v2.4] - 2026-12-11
+### Fixed
+- **Direct Authoritative Sida `#/scoreClass` Non-Poodemani Sync (`unit-bridge.js`, `popup.js`, `audit-ui.js`):** `LOAD_ALL_SCHOOL_DATA` now also queries Sida's official Non-Poodemani grade-entry endpoint (`api/CourseGroup/GetCourseGroupByClassRoom`), merging exact server-side `scoreTypeId`, `courseFlagTypeId`, `groupTypeId`, `courseTypeId`, and `majorId` onto every course group and exposing `hasScoreClassWhitelist` (`__inScoreClassApi`) so Non-Poodemani score auditing checks the exact same courses as Sida's own `#/scoreClass` page.
+- **Exact Live `scoreComputService.js` Mirror (`unit-bridge.js`):** upgraded `computeWeightsFallback` to match every branch of Sida's live `processCousreScore` (including `scoreTypeId = 2` two-grade courses such as `14011- هنر`, `11092- تربیت بدنی`, `99990- انضباط`, and `35121301- طراح سایت`, plus non-attendance `gt = 2, 4, 6, 8, 9` and term `pt = 2..6` rules), and prevented `isCourseInStaticPoodemani` from cross-major false positives on 5-digit general courses.
+
+### Added
+- **Transparent Period-Exclusion Summary (`popup.html`, `audit-ui.js`):** when checking continuous periods (`مستمر اول` / `مستمر دوم`), Non-Poodemani courses defined as two-grade / no-continuous (`scoreTypeId = 2`) in Sida are skipped instantly without unnecessary HTTP requests and summarized clearly in a dedicated info strip (`#scSkippedPolicyNote`) and live log entry.
+
+### Changed
+- Updated `VERSION`, `manifest.json`, `popup.html`, `popup.js`, `manage-ui.js`, `audit-ui.js`, `teacher-ui.js`, `score-engine.js`, `score-bridge.js`, `unit-bridge.js`, `write-guard.js`, `Install-SidaDesk.bat`, `README.md`, and `tests/test-runner.mjs` to `v2.4`.
+
 ## [v2.3] - 2026-12-10
 ### Added
 - **Collapsible Teacher Cards in Score Control (`audit-ui.js`, `styles.css`):** in `تفکیک دبیر` mode across both Non-Poodemani and Poodemani score checkers, each teacher card now defaults to a clean **collapsed** state with a smooth animated chevron arrow beside the teacher's name. Clicking the header (or chevron / Enter / Space) toggles the nested class/course list open or closed, while the **«کپی»** button works independently without toggling expansion, and user-expanded cards remain open during incremental live scans.

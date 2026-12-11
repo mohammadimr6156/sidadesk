@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Sida API Bridge (v2.3)
+ * SidaDesk — MAIN World Sida API Bridge (v2.4)
  *
  * Uses Sida's authenticated AngularJS 1.x `dataService` & `$http` to power:
  * 1. Unified school data loading (Grades, Classes, Students, All CourseGroups, Official Poodemani CourseGroups, Teachers).
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '2.3';
+  const BRIDGE_VERSION = '2.4';
   if (window.__SD_SIDA_UNIT_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_UNIT_BRIDGE_VERSION__ = BRIDGE_VERSION;
 
@@ -381,17 +381,23 @@
     const mid = Number(courseGroup.majorId || 0);
     const officialCode = String(courseGroup.officialCourseId || courseGroup.courseCode || '').trim();
     const titleCode = extractLeadingCourseCode(courseGroup.title || courseGroup.courseTitle || '');
+    const isVocational = cid >= 100000 || titleCode.length >= 6 || officialCode.length >= 6;
 
+    // 1. Exact (majorId, courseId) match always wins (prevents cross-major false positives on 5-digit courses)
     if (mid && cid && lookup.pairSet.has(`${mid}:${cid}`)) return true;
-    if (cid && lookup.courseIdSet.has(cid)) return true;
-    if (officialCode && lookup.officialCodeSet.has(officialCode)) return true;
-    if (titleCode && (lookup.officialCodeSet.has(titleCode) || lookup.courseIdSet.has(Number(titleCode)))) return true;
 
     const mc = mid && cid ? lookup.majorCourseByPair[`${mid}:${cid}`] : null;
     if (mc && Number(mc.courseFlagTypeId || 0) >= 5) return true;
 
     const spec = cid ? lookup.courseSpecsById[String(cid)] : null;
     if (spec && Number(spec.courseFlagTypeId || 0) >= 5) return true;
+
+    // 2. Major-agnostic fallback ONLY when majorId is unknown, pairSet is empty, or course is a 6..10-digit vocational code
+    if (!mid || isVocational || lookup.pairSet.size === 0) {
+      if (cid && lookup.courseIdSet.has(cid)) return true;
+      if (officialCode && lookup.officialCodeSet.has(officialCode)) return true;
+      if (titleCode && (lookup.officialCodeSet.has(titleCode) || lookup.courseIdSet.has(Number(titleCode)))) return true;
+    }
 
     return false;
   }
@@ -681,7 +687,7 @@
     const poodemaniOfficialCodes = Array.from(new Set([...(pood.poodemaniOfficialCodes || []), ...(crs.poodemaniOfficialCodes || [])]));
 
     const staticDb = {
-      schemaVersion: '2.3',
+      schemaVersion: '2.4',
       updatedAt: new Date().toISOString(),
       stageTypeId: scope.stageTypeId,
       stageTypeTitle: scope.stageTypeTitle,
@@ -723,6 +729,7 @@
       classRooms,
       students,
       allCourseGroupsRaw,
+      scoreClassCourseGroups,
       poodemaniRequired,
       poodemaniOptional,
       shayestegiRequired,
@@ -738,6 +745,7 @@
       postKendoGrid(services, 'api/ClassRoom/GetClassRoom', {}, { pageSize: 500, maxTotal: 1000 }).catch(() => []),
       postKendoGrid(services, 'api/RegisterStudent/GetMainRegisterStudent', {}, { pageSize: 500, maxTotal: 3000 }),
       postKendoGrid(services, 'api/CourseGroup/GetCourseGroupByClassRoomID', {}, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
+      postKendoGrid(services, 'api/CourseGroup/GetCourseGroupByClassRoom', {}, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
       postKendoGrid(services, 'api/CourseGroup/GetPoodemaniCourseGroupByClassRoom', { isOptionalCourse: false }, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
       postKendoGrid(services, 'api/CourseGroup/GetPoodemaniCourseGroupByClassRoom', { isOptionalCourse: true }, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
       postKendoGrid(services, 'api/CourseGroup/GetShayestegiCourseGroupByClassRoom', { isOptionalCourse: false }, { pageSize: 500, maxTotal: 2500 }).catch(() => []),
@@ -748,6 +756,15 @@
       postKendoGrid(services, 'api/SchoolPersonel/GetAllSchoolPersonel', { status: true }, { pageSize: 300, maxTotal: 1000 }).catch(() => []),
       postKendoGrid(services, 'api/SchoolPersonel/GetAllSchoolPersonel', { status: false }, { pageSize: 300, maxTotal: 1000 }).catch(() => [])
     ]);
+
+    // Authoritative Non-Poodemani map directly from Sida's #/scoreClass endpoint (GetCourseGroupByClassRoom)
+    // Includes exact scoreTypeId, courseFlagTypeId, courseTypeId, groupTypeId, majorId & officialMajorId!
+    const scoreClassById = new Map();
+    for (const scg of scoreClassCourseGroups || []) {
+      const sid = Number(scg?.id ?? scg?.courseGroupId);
+      if (sid) scoreClassById.set(sid, scg);
+    }
+    const hasScoreClassWhitelist = scoreClassById.size > 0;
 
     const poodemaniGroups = [...(poodemaniRequired || []), ...(poodemaniOptional || [])];
     const shayestegiGroups = [...(shayestegiRequired || []), ...(shayestegiOptional || [])];
@@ -805,6 +822,16 @@
     const seenPairs = new Set();
     for (const cg of allCourseGroupsRaw || []) {
       const id = Number(cg.id ?? cg.courseGroupId);
+      const scg = id ? scoreClassById.get(id) : null;
+      if (scg) {
+        if (scg.majorId && !cg.majorId) cg.majorId = scg.majorId;
+        if (scg.scoreTypeId !== undefined && scg.scoreTypeId !== null) cg.scoreTypeId = scg.scoreTypeId;
+        if (scg.courseFlagTypeId !== undefined && scg.courseFlagTypeId !== null) cg.courseFlagTypeId = scg.courseFlagTypeId;
+        if (scg.courseTypeId !== undefined && scg.courseTypeId !== null) cg.courseTypeId = scg.courseTypeId;
+        if (scg.groupTypeId !== undefined && scg.groupTypeId !== null) cg.groupTypeId = scg.groupTypeId;
+        if (scg.groupModelTypeId !== undefined && scg.groupModelTypeId !== null) cg.groupModelTypeId = scg.groupModelTypeId;
+        if (scg.officialMajorId && !cg.officialMajorId) cg.officialMajorId = scg.officialMajorId;
+      }
       const resolvedMajor = resolveCgMajorId(cg);
       if (resolvedMajor && !cg.majorId) cg.majorId = resolvedMajor;
       if (
@@ -839,35 +866,59 @@
     const seenCgIds = new Set();
     for (const cg of allCourseGroupsRaw || []) {
       const id = Number(cg.id ?? cg.courseGroupId);
+      const scg = id ? scoreClassById.get(id) : null;
       const cid = Number(cg.courseId || 0);
       const mid = Number(cg.majorId || 0);
       const pairKey = mid && cid ? `${mid}:${cid}` : '';
       const spec = (mid && cid && staticLookup.majorCourseByPair[pairKey]) || (cid && staticLookup.courseSpecsById[String(cid)]) || null;
 
+      const mergedFlag = scg?.courseFlagTypeId ?? cg.courseFlagTypeId ?? spec?.courseFlagTypeId;
+      const mergedScoreType = scg?.scoreTypeId ?? cg.scoreTypeId ?? spec?.scoreTypeId;
+      const mergedGroupType = scg?.groupTypeId ?? cg.groupTypeId;
+
       const isPood =
         poodemaniIdSet.has(id) ||
         isCourseInStaticPoodemani(cg, staticLookup) ||
         Boolean(pairKey && poodemaniByPair.get(pairKey)) ||
-        Number(cg.courseFlagTypeId || 0) >= 5 ||
+        Number(mergedFlag || 0) >= 5 ||
         cg.isPoodemani === true;
 
       if (isPood && id) poodemaniIdSet.add(id);
 
       const enriched = {
         ...cg,
-        scoreTypeId: cg.scoreTypeId ?? spec?.scoreTypeId,
-        courseFlagTypeId: cg.courseFlagTypeId ?? spec?.courseFlagTypeId,
+        scoreTypeId: mergedScoreType,
+        courseFlagTypeId: mergedFlag,
+        groupTypeId: mergedGroupType,
+        courseTypeId: scg?.courseTypeId ?? cg.courseTypeId ?? spec?.courseTypeId,
+        groupModelTypeId: scg?.groupModelTypeId ?? cg.groupModelTypeId,
+        officialMajorId: scg?.officialMajorId ?? cg.officialMajorId,
+        __inScoreClassApi: Boolean(scg),
         __isPoodemani: isPood,
         __isShayestegi: shayestegiIdSet.has(id)
       };
       allCourseGroups.push(enriched);
       if (id) seenCgIds.add(id);
     }
+    for (const [sid, scg] of scoreClassById.entries()) {
+      if (!seenCgIds.has(sid)) {
+        const isPood = poodemaniIdSet.has(sid) || Number(scg.courseFlagTypeId || 0) >= 5;
+        allCourseGroups.push({
+          ...scg,
+          id: scg.id ?? scg.courseGroupId,
+          __inScoreClassApi: true,
+          __isPoodemani: isPood,
+          __isShayestegi: shayestegiIdSet.has(sid)
+        });
+        seenCgIds.add(sid);
+      }
+    }
     for (const [pid, pg] of poodemaniById.entries()) {
       if (!seenCgIds.has(pid)) {
         allCourseGroups.push({
           ...pg,
           id: pg.id ?? pg.courseGroupId,
+          __inScoreClassApi: false,
           __isPoodemani: true,
           __isShayestegi: shayestegiIdSet.has(pid)
         });
@@ -913,6 +964,7 @@
       classRooms: cleanPlainObject(classRooms),
       students: cleanPlainObject(students),
       allCourseGroups: cleanPlainObject(allCourseGroups),
+      hasScoreClassWhitelist,
       poodemaniCourseGroupIds: Array.from(poodemaniIdSet),
       teachers: cleanPlainObject(Array.from(teacherMap.values()))
     };
@@ -1315,44 +1367,72 @@
     return false;
   }
 
+  // Exact line-for-line mirror of live Sida /Sida/App/services/scoreComputService.js -> processCousreScore
   function computeWeightsFallback(gt, pt, year, schooltype, scoreType) {
     if (gt == 7 && (pt == 4 || pt == 5 || pt == 6) && year >= 1397 && (schooltype == 22 || schooltype == 23)) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 1 && pt == 1) {
-      return { mostamar1: 0.1, nimeh1: 0.2, mostamar2: 0.1, nimeh2: 0.6 };
+      return { mostamar1: 0.1, nimeh1: 0.2, mostamar2: 0.1, nimeh2: 0.6, newScoreType: 1 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 7 && pt == 1 && year >= 1395) {
-      return { mostamar1: 0.125, nimeh1: 0.25, mostamar2: 0.125, nimeh2: 0.5 };
+      return { mostamar1: 0.125, nimeh1: 0.25, mostamar2: 0.125, nimeh2: 0.5, newScoreType: 7 };
     }
     if (gt == 5 && pt == 2 && year >= 1390) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 1 && (pt == 2 || pt == 4 || pt == 5 || pt == 6)) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.2, nimeh2: 0.8 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.2, nimeh2: 0.8, newScoreType: 2 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 7 && (pt == 2 || pt == 4 || pt == 5 || pt == 6) && year >= 1395) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.25, nimeh2: 0.75 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.25, nimeh2: 0.75, newScoreType: 2 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 4 && (pt == 1 || pt == 2 || pt == 4 || pt == 5 || pt == 6)) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.2, nimeh2: 0.8 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.2, nimeh2: 0.8, newScoreType: 4 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 5 && (pt == 4 || pt == 5 || pt == 6)) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.5, nimeh2: 0.5 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.5, nimeh2: 0.5, newScoreType: 5 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 2 && pt == 1) {
-      return { mostamar1: 0, nimeh1: 0.5, mostamar2: 0, nimeh2: 0.5 };
+      return { mostamar1: 0, nimeh1: 0.5, mostamar2: 0, nimeh2: 0.5, newScoreType: 2 };
+    }
+    if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 2 && (pt == 2 || pt == 6)) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
+    }
+    if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 1 && (pt == 4 || pt == 5 || pt == 6)) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
+    }
+    if ((gt == 1 || gt == 7 || gt == 5) && pt == 3) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
     }
     if ((gt == 1 || gt == 7 || gt == 5) && pt == 1 && year >= 1401 && scoreType == 3) {
-      return { mostamar1: 0, nimeh1: 1, mostamar2: 0, nimeh2: 1 };
+      return { mostamar1: 0, nimeh1: 1, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
+    }
+    if ((gt == 1 || gt == 7 || gt == 5) && scoreType == 3) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
+    }
+    if (gt == 2 || gt == 9 || gt == 4) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
+    }
+    if (gt == 8) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 0, newScoreType: 0 };
+    }
+    if (gt == 6 && year < 1390) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 0, newScoreType: 0 };
+    }
+    if (gt == 6 && year >= 1390) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
+    }
+    if ((gt == 1 || gt == 7 || gt == 5) && scoreType != 1 && (pt == 4 || pt == 5 || pt == 6)) {
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 1, newScoreType: 3 };
     }
     if ((gt == 1 || gt == 7) && scoreType == 8 && pt == 1) {
-      return { mostamar1: 0.166, nimeh1: 0.166, mostamar2: 0.332, nimeh2: 0.332 };
+      return { mostamar1: 0.166, nimeh1: 0.166, mostamar2: 0.332, nimeh2: 0.332, newScoreType: 8 };
     }
     if ((gt == 1 || gt == 7) && scoreType == 8 && pt == 2) {
-      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.333, nimeh2: 0.666 };
+      return { mostamar1: 0, nimeh1: 0, mostamar2: 0.333, nimeh2: 0.666, newScoreType: 2 };
     }
-    return null;
+    return { mostamar1: 0, nimeh1: 0, mostamar2: 0, nimeh2: 0, newScoreType: 0 };
   }
 
   function resolveApplicableNonPoodemaniSlots(services, courseGroup, customNoContinuousKeywords) {
@@ -1365,25 +1445,26 @@
 
     // 2. Sida native scoreComputService.processCousreScore (with exact fallback when service isn't lazy-loaded yet)
     const uc = services.$rootScope?.userContext || {};
+    const scoreTypeNum = Number(courseGroup?.scoreTypeId || 0);
     let weightRes = null;
-    if (services.scoreComputService && typeof services.scoreComputService.processCousreScore === 'function') {
+    if (scoreTypeNum > 0 && services.scoreComputService && typeof services.scoreComputService.processCousreScore === 'function') {
       try {
         weightRes = services.scoreComputService.processCousreScore(
           courseGroup.groupTypeId || 1,
           uc.timeDoreTypeId,
           uc.timeYearTypeId,
           uc.organizationTypeId,
-          courseGroup.scoreTypeId
+          scoreTypeNum
         );
       } catch (_) {}
     }
-    if (!weightRes && courseGroup?.scoreTypeId) {
+    if (!weightRes && scoreTypeNum > 0) {
       weightRes = computeWeightsFallback(
         courseGroup.groupTypeId || 1,
         uc.timeDoreTypeId || 1,
         uc.timeYearTypeId || 1405,
         uc.organizationTypeId || 0,
-        courseGroup.scoreTypeId
+        scoreTypeNum
       );
     }
     if (weightRes && typeof weightRes === 'object') {
@@ -1411,7 +1492,11 @@
       allowed.mostamar2 = false;
     }
 
-    const courseKind = !allowed.mostamar1 && !allowed.mostamar2 ? 'noContinuous' : 'normal';
+    const courseKind = !allowed.mostamar1 && !allowed.nimeh1 && !allowed.mostamar2 && allowed.nimeh2
+      ? 'term2Only'
+      : !allowed.mostamar1 && !allowed.mostamar2
+        ? 'noContinuous'
+        : 'normal';
     return { ...allowed, courseKind };
   }
 
@@ -1439,19 +1524,22 @@
    * Non-Poodemani Score Fetcher (uses EXACT Sida endpoint: api/courseScore/GetCourseScoreByCourseGroupForScore)
    * Exact fields: mostamar1 (absence1), nimeh1 (absence2), mostamar2 (absence3), nimeh2 (absence4)
    */
-  async function handleGetNonPoodemaniScores({ courseGroup, wantShifts, customNoContinuousKeywords }) {
+  async function handleGetNonPoodemaniScores({ courseGroup, wantShifts, wantSlots, customNoContinuousKeywords }) {
     const services = getAngularServices();
 
     // Safeguard: double-check Static Tables DB + CheckPoodemani + direct Poodemani Topics lookup
-    // so NO Poodemani/Shayestegi course (e.g. 35121301-طراح سایت) can ever leak into Non-Poodemani!
     const staticLookup = extractPoodemaniLookupSets(cache.staticDb);
+    const titleCode = extractLeadingCourseCode(courseGroup?.title || courseGroup?.courseTitle || '');
+    const isVocationalCode = Number(courseGroup?.courseId || 0) >= 100000 || titleCode.length >= 6;
+    const confirmedInScoreClass = Boolean(courseGroup?.__inScoreClassApi) && Number(courseGroup?.courseFlagTypeId || 0) < 5;
+
     let isPoodemaniCourse =
       Boolean(courseGroup?.__isPoodemani) ||
       Boolean(courseGroup?.__isShayestegi) ||
       isCourseInStaticPoodemani(courseGroup, staticLookup) ||
       (await checkIsPoodemaniCourse(services, courseGroup?.majorId, courseGroup?.courseId));
 
-    if (!isPoodemaniCourse && courseGroup?.courseId) {
+    if (!isPoodemaniCourse && !confirmedInScoreClass && courseGroup?.courseId) {
       const topics = await getCoursePoodemaniTopics(services, courseGroup).catch(() => []);
       if (Array.isArray(topics) && topics.length > 0) {
         isPoodemaniCourse = true;
@@ -1461,10 +1549,6 @@
       }
     }
 
-    // Extra safeguard for 6..10-digit vocational/competency codes (e.g. 35121301-طراح سایت):
-    // query Sida's GetPoodemaniCourseUnit which returns courseFlagTypeId >= 5 for all Poodemani/Shayestegi courses
-    const titleCode = extractLeadingCourseCode(courseGroup?.title || courseGroup?.courseTitle || '');
-    const isVocationalCode = Number(courseGroup?.courseId || 0) >= 100000 || titleCode.length >= 6;
     if (!isPoodemaniCourse && isVocationalCode && courseGroup?.id && courseGroup?.courseId) {
       try {
         const unitRaw = await postHttpJson(
@@ -1498,27 +1582,41 @@
       };
     }
 
-    const vocationalDiag = isVocationalCode
-      ? {
-          courseId: courseGroup?.courseId ?? null,
-          majorId: courseGroup?.majorId ?? null,
-          scoreTypeId: courseGroup?.scoreTypeId ?? null,
-          courseFlagTypeId: courseGroup?.courseFlagTypeId ?? null,
-          groupTypeId: courseGroup?.groupTypeId ?? null
-        }
-      : null;
-
     const slotPolicy = resolveApplicableNonPoodemaniSlots(services, courseGroup, customNoContinuousKeywords);
+
+    // If caller passed exact wantSlots (e.g. ['mostamar1']), skip HTTP fetch immediately when none apply!
+    const reqSlots = Array.isArray(wantSlots) && wantSlots.length ? wantSlots : null;
+    if (reqSlots && !reqSlots.some((s) => Boolean(slotPolicy[s]))) {
+      return {
+        ok: true,
+        skippedForPeriod: true,
+        courseKind: slotPolicy.courseKind,
+        scoreTypeId: courseGroup?.scoreTypeId ?? null,
+        allowedSlots: {
+          mostamar1: slotPolicy.mostamar1,
+          nimeh1: slotPolicy.nimeh1,
+          mostamar2: slotPolicy.mostamar2,
+          nimeh2: slotPolicy.nimeh2
+        },
+        rows: []
+      };
+    }
 
     const shiftsToFetch = [];
     const reqShifts = Array.isArray(wantShifts) && wantShifts.length ? wantShifts : ['1', '2'];
-    if (reqShifts.includes('1') && (slotPolicy.mostamar1 || slotPolicy.nimeh1)) shiftsToFetch.push('1');
-    if (reqShifts.includes('2') && (slotPolicy.mostamar2 || slotPolicy.nimeh2)) shiftsToFetch.push('2');
+    if (reqShifts.includes('1') && ((reqSlots ? (reqSlots.includes('mostamar1') && slotPolicy.mostamar1) || (reqSlots.includes('nimeh1') && slotPolicy.nimeh1) : slotPolicy.mostamar1 || slotPolicy.nimeh1))) {
+      shiftsToFetch.push('1');
+    }
+    if (reqShifts.includes('2') && ((reqSlots ? (reqSlots.includes('mostamar2') && slotPolicy.mostamar2) || (reqSlots.includes('nimeh2') && slotPolicy.nimeh2) : slotPolicy.mostamar2 || slotPolicy.nimeh2))) {
+      shiftsToFetch.push('2');
+    }
 
     if (shiftsToFetch.length === 0) {
       return {
         ok: true,
+        skippedForPeriod: true,
         courseKind: slotPolicy.courseKind,
+        scoreTypeId: courseGroup?.scoreTypeId ?? null,
         allowedSlots: {
           mostamar1: slotPolicy.mostamar1,
           nimeh1: slotPolicy.nimeh1,
@@ -1567,7 +1665,7 @@
     return {
       ok: true,
       courseKind: slotPolicy.courseKind,
-      vocationalDiag,
+      scoreTypeId: courseGroup?.scoreTypeId ?? null,
       allowedSlots: {
         mostamar1: slotPolicy.mostamar1,
         nimeh1: slotPolicy.nimeh1,

@@ -1,5 +1,5 @@
 /**
- * SidaDesk — MAIN World Sida Teacher Score API Bridge (v2.3)
+ * SidaDesk — MAIN World Sida Teacher Score API Bridge (v2.4)
  * Author: Mohammadrasoul Mohammadi (mohammadimr6156)
  *
  * Uses Sida's authenticated AngularJS 1.x $http / dataService / scoreComputService
@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '2.3';
+  const BRIDGE_VERSION = '2.4';
   if (window.__SD_SIDA_SCORE_BRIDGE_VERSION__ === BRIDGE_VERSION) return;
   window.__SD_SIDA_SCORE_BRIDGE_VERSION__ = BRIDGE_VERSION;
 

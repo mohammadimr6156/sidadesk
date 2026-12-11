@@ -1,5 +1,5 @@
 /**
- * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v2.3)
+ * SidaDesk — Read-Only Smart Grade Auditor & School Health Controller (v2.4)
  * Powers:
  *  - Tab 5A (sc*): نمرات غیرپودمانی (exact Sida api/courseScore/GetCourseScoreByCourseGroupForScore: mostamar1/nimeh1/mostamar2/nimeh2)
  *  - Tab 5B (ps*): نمرات پودمانی (exact Sida api/TopicScore/GetCourseScoreByCourseGroupForPoodemani: پودمان ۱ تا ۵ جداگانه)
@@ -265,6 +265,7 @@
     groupByTeacherLabel: document.getElementById('scGroupByTeacherLabel'),
     groupByTeacherCheck: document.getElementById('scGroupByTeacherCheck'),
     groupByTeacherText: document.getElementById('scGroupByTeacherText'),
+    skippedPolicyNote: document.getElementById('scSkippedPolicyNote'),
     resultsContainer: document.getElementById('scResultsContainer')
   };
 
@@ -332,8 +333,10 @@
     if (!tab) return;
 
     const selectedClassId = scEls.classFilterSelect.value ? Number(scEls.classFilterSelect.value) : null;
+    const useScoreClassWhitelist = Boolean(store.hasScoreClassWhitelist);
     const targetGroups = store.allCourseGroups.filter((cg) => {
       if (cg.__isPoodemani) return false; // Strictly exclude Poodemani courses!
+      if (useScoreClassWhitelist && !cg.__inScoreClassApi) return false; // Strictly match Sida #/scoreClass!
       if (selectedClassId) {
         const cls = panel.findClassForCourseGroup(cg);
         if (!cls || Number(cls.id) !== selectedClassId) return false;
@@ -349,6 +352,12 @@
     const wantShifts = [];
     if (wantM1 || wantT1) wantShifts.push('1');
     if (wantM2 || wantT2) wantShifts.push('2');
+
+    const wantSlots = [];
+    if (wantM1) wantSlots.push('mostamar1');
+    if (wantT1) wantSlots.push('nimeh1');
+    if (wantM2) wantSlots.push('mostamar2');
+    if (wantT2) wantSlots.push('nimeh2');
 
     const customNoContinuousKeywords = String(scEls.noContinuousKeywordsInput.value || '')
       .split(/[,،;]+/)
@@ -375,6 +384,10 @@
     scEls.statMissing.textContent = '0';
     scEls.statZero.textContent = '0';
     scEls.statDecimal.textContent = '0';
+    if (scEls.skippedPolicyNote) {
+      scEls.skippedPolicyNote.classList.add('hidden');
+      scEls.skippedPolicyNote.textContent = '';
+    }
     scEls.resultsContainer.innerHTML = '<div class="helper-note" style="text-align:center;padding:14px;">در حال بررسی نمرات غیرپودمانی از سیدا...</div>';
 
     let checkedCount = 0;
@@ -382,6 +395,7 @@
     let totalZero = 0;
     let totalDecimal = 0;
     const groupedCards = [];
+    const skippedPolicyCourses = [];
 
     panel.appendLog('info', `شروع بررسی نمرات غیرپودمانی برای ${targetGroups.length} درس‌گروه...`);
 
@@ -400,7 +414,7 @@
               panel.sendUnitBridgeCommand(
                 tab.id,
                 'GET_NON_POODEMANI_SCORES',
-                { courseGroup: cg, wantShifts, customNoContinuousKeywords },
+                { courseGroup: cg, wantShifts, wantSlots, customNoContinuousKeywords },
                 18000
               ),
               stopPromise
@@ -414,25 +428,24 @@
               return;
             }
 
-            if (res.vocationalDiag) {
-              const d = res.vocationalDiag;
-              panel.appendLog(
-                'info',
-                `مشخصات فنی درس «${panel.formatCourseFullName(cg)}»: courseId=${d.courseId}, majorId=${d.majorId}, scoreTypeId=${d.scoreTypeId}, flag=${d.courseFlagTypeId}`
-              );
-            }
-
-            const rows = res.rows || [];
             const allowed = res.allowedSlots || { mostamar1: true, nimeh1: true, mostamar2: true, nimeh2: true };
             const kind = res.courseKind || 'normal';
-            if (rows.length === 0) return;
 
             const slots = [];
             if (wantM1 && allowed.mostamar1) slots.push('mostamar1');
             if (wantT1 && allowed.nimeh1) slots.push('nimeh1');
             if (wantM2 && allowed.mostamar2) slots.push('mostamar2');
             if (wantT2 && allowed.nimeh2) slots.push('nimeh2');
-            if (slots.length === 0) return;
+            if (res.skippedForPeriod || slots.length === 0) {
+              skippedPolicyCourses.push({
+                title: panel.formatCourseFullName(cg),
+                kind: NON_POOD_KIND_LABELS[kind] || 'بدون مستمر'
+              });
+              return;
+            }
+
+            const rows = res.rows || [];
+            if (rows.length === 0) return;
 
             const tName = panel.cgTeacherDisplay(cg) || 'بدون دبیر';
             const cls = panel.findClassForCourseGroup(cg);
@@ -582,6 +595,18 @@
     scEls.stateBadge.textContent = scState.isStopped ? `متوقف شد (${checkedCount}/${targetGroups.length})` : 'بررسی تکمیل شد';
 
     renderScoreCards(scEls.resultsContainer, scEls.resultCountBadge, groupedCards, NON_POOD_KIND_LABELS, Boolean(scEls.groupByTeacherCheck?.checked));
+
+    if (skippedPolicyCourses.length > 0) {
+      const uniqueTitles = Array.from(new Set(skippedPolicyCourses.map((x) => x.title)));
+      const sampleText = uniqueTitles.slice(0, 5).join('، ') + (uniqueTitles.length > 5 ? ` و ${uniqueTitles.length - 5} درس دیگر` : '');
+      const noteText = `${skippedPolicyCourses.length} درس‌گروه در سیدا برای دوره انتخاب‌شده نمره ندارند (دو نمره‌ای / بدون مستمر: ${sampleText}) و به‌طور خودکار مستثنی شدند. برای بررسی آن‌ها تیک «ترم اول» یا «ترم دوم» را بزنید.`;
+      if (scEls.skippedPolicyNote) {
+        scEls.skippedPolicyNote.textContent = noteText;
+        scEls.skippedPolicyNote.classList.remove('hidden');
+      }
+      panel.appendLog('info', noteText);
+    }
+
     panel.appendLog(
       'success',
       `پایان بررسی نمرات غیرپودمانی: ${checkedCount} از ${targetGroups.length} درس بررسی شد | ${groupedCards.length} درس دارای مورد (عدم ثبت: ${totalMissing}، صفر: ${totalZero}، اعشاری: ${totalDecimal}).`
